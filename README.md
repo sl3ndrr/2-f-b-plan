@@ -43,4 +43,4 @@ Das Skript erzeugt je eine helle und dunkle Ansicht für 390×844, 1280×800, 19
 
 ## Contributors
 
-- **GPT Codex (OpenAI)** – Repository-Umbau, Weiterentwicklung der Oberfläche, Tests und Dokumentation.
+- [GPT Codex (OpenAI)](https://github.com/codex) – Repository-Umbau, Weiterentwicklung der Oberfläche, Tests und Dokumentation.
