@@ -7,6 +7,9 @@ export type Appointment = {
   title: string;
   date: string;
   time: string;
+  altDate?: string;
+  altTime?: string;
+  checkable?: boolean;
   done: boolean;
 };
 
@@ -35,6 +38,13 @@ function validDate(iso: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || iso.startsWith('0000-')) return false;
   const parsed = new Date(`${iso}T00:00:00Z`);
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === iso;
+}
+
+function validTime(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    (value === '' || (value.length === 5 && /^([01]\d|2[0-3]):[0-5]\d$/.test(value)))
+  );
 }
 
 export function dayNumber(iso: string): number {
@@ -81,10 +91,32 @@ function timeLabel(milliseconds: number): string {
   return `${prefix} ${duration}`;
 }
 
+function occurrenceTime(date: string, time: string): number {
+  if (time) return Date.parse(`${date}T${time}:00`);
+  return Date.parse(`${date}T24:00:00`) - 1;
+}
+
+export function nextOccurrence(appointment: Appointment, now: Date): Appointment {
+  if (!appointment.date || !appointment.altDate) return appointment;
+
+  const altTime = appointment.altTime ?? '';
+  const primary = occurrenceTime(appointment.date, appointment.time);
+  const alternate = occurrenceTime(appointment.altDate, altTime);
+  const current = now.getTime();
+  const primaryPast = primary < current;
+  const alternatePast = alternate < current;
+  const useAlternate = primaryPast
+    ? !alternatePast || alternate > primary
+    : !alternatePast && alternate < primary;
+
+  return useAlternate ? { ...appointment, date: appointment.altDate, time: altTime } : appointment;
+}
+
 export function countdown(appointment: Appointment, now: Date) {
+  if (!appointment.date) return { label: 'Datum offen', past: false, days: 0 };
   const days = dayNumber(appointment.date) - dayNumber(localDate(now));
   if (!appointment.time) return { label: dayLabel(days), past: days < 0, days };
-  const milliseconds = Date.parse(`${appointment.date}T${appointment.time}:00`) - now.getTime();
+  const milliseconds = occurrenceTime(appointment.date, appointment.time) - now.getTime();
   return { label: timeLabel(milliseconds), past: milliseconds < 0, days };
 }
 
@@ -99,7 +131,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function decodeAppointment(raw: unknown, knownIds: ReadonlySet<string>): Appointment | null {
   if (!isRecord(raw)) return null;
-  const { id, moduleId, kind, title, date, time, done } = raw;
+  const { id, moduleId, kind, title, date, time, altDate, altTime, checkable, done } = raw;
   if (
     typeof id !== 'string' ||
     !id.trim() ||
@@ -109,14 +141,21 @@ function decodeAppointment(raw: unknown, knownIds: ReadonlySet<string>): Appoint
     typeof title !== 'string' ||
     (moduleId === null && !title.trim()) ||
     typeof date !== 'string' ||
-    !validDate(date) ||
-    typeof time !== 'string' ||
-    (time !== '' && (time.length !== 5 || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time))) ||
+    (date !== '' && !validDate(date)) ||
+    !validTime(time) ||
+    (altDate !== undefined &&
+      (typeof altDate !== 'string' || (altDate !== '' && !validDate(altDate)))) ||
+    (altTime !== undefined && (!validTime(altTime) || (altTime !== '' && !altDate))) ||
+    (checkable !== undefined && typeof checkable !== 'boolean') ||
     typeof done !== 'boolean'
   ) {
     return null;
   }
-  return { id, moduleId, kind, title, date, time, done };
+  const appointment: Appointment = { id, moduleId, kind, title, date, time, done };
+  if (altDate !== undefined) appointment.altDate = altDate;
+  if (altTime !== undefined) appointment.altTime = altTime;
+  if (checkable !== undefined) appointment.checkable = checkable;
+  return appointment;
 }
 
 function decodeSemester(raw: unknown): Semester | null {

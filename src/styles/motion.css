@@ -88,6 +88,63 @@
   }
 }
 
+/* Slide the new view in from its tab's side and carry the active underline across. */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-direction] main {
+    view-transition-name: page-content;
+  }
+  :root[data-direction] header {
+    view-transition-name: page-header;
+  }
+  :root[data-direction] :is(.hero, .band) {
+    animation: none;
+  }
+  :root[data-direction='forward'] {
+    --view-offset: 1.75rem;
+  }
+  :root[data-direction='back'] {
+    --view-offset: -1.75rem;
+  }
+  :root[data-direction] .view-bar a[aria-current] {
+    position: relative;
+    border-color: transparent;
+  }
+  :root[data-direction] .view-bar a[aria-current]::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 -3px;
+    height: 3px;
+    background: var(--ac);
+    view-transition-name: active-indicator;
+  }
+  ::view-transition-group(page-header),
+  ::view-transition-group(active-indicator) {
+    animation-duration: 320ms;
+    animation-timing-function: cubic-bezier(0.22, 0.7, 0.25, 1);
+  }
+  ::view-transition-group(page-content) {
+    animation: none;
+  }
+  ::view-transition-old(page-content) {
+    animation: view-exit 145ms ease-out both;
+  }
+  ::view-transition-new(page-content) {
+    animation: view-enter 290ms 65ms cubic-bezier(0.22, 0.7, 0.25, 1) both;
+  }
+}
+@keyframes view-exit {
+  to {
+    opacity: 0;
+    transform: translateX(calc(-1 * var(--view-offset)));
+  }
+}
+@keyframes view-enter {
+  from {
+    opacity: 0;
+    transform: translateX(var(--view-offset));
+  }
+}
+
 .cb:checked::after {
   animation: check 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
 }

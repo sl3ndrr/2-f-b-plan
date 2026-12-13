@@ -1,4 +1,4 @@
-import { appointmentKinds, localDate, validSemester } from '../domain/schedule';
+import { appointmentKinds, validSemester } from '../domain/schedule';
 import type { Appointment, Semester } from '../domain/schedule';
 import type { Module } from '../domain/types';
 import { element } from './dom';
@@ -119,6 +119,62 @@ function option(label: string, value: string) {
   return node;
 }
 
+function alternativeFields(current: Appointment | null) {
+  const section = element('details', 'schedule-dialog-alternative');
+  const summary = element('summary', 'schedule-dialog-summary', 'Alternativtermin');
+  const content = element('div', 'schedule-dialog-alternative-content');
+  const altDate = input('date', current?.altDate ?? '');
+  const altTime = input('time', current?.altTime ?? '');
+  const remove = button('Alternativtermin entfernen', 'schedule-dialog-alternative-remove');
+  section.open = Boolean(altDate.value);
+  altTime.disabled = !altDate.value;
+
+  altDate.addEventListener('input', () => {
+    altTime.disabled = !altDate.value;
+  });
+  altDate.addEventListener('invalid', () => {
+    section.open = true;
+  });
+  remove.addEventListener('click', () => {
+    altDate.value = '';
+    altTime.value = '';
+    altTime.disabled = true;
+    section.open = false;
+    summary.focus();
+  });
+
+  content.append(
+    dates(field('Alternativdatum', altDate), field('Alternative Uhrzeit (optional)', altTime)),
+    remove,
+  );
+  section.append(summary, content);
+  return { section, altDate, altTime };
+}
+
+function checkableField(current: Appointment | null) {
+  const control = element('input');
+  control.type = 'checkbox';
+  control.checked = current?.checkable ?? true;
+  control.disabled = current?.done ?? false;
+  const wrapper = element('div', 'schedule-dialog-checkable');
+  const label = element('label', 'schedule-dialog-checkbox');
+  label.append(control, element('span', 'schedule-dialog-label', 'Termin abhakbar'));
+  wrapper.append(label);
+
+  if (control.disabled) {
+    const help = element(
+      'p',
+      'schedule-dialog-hint',
+      'Markiere den Termin zuerst wieder als offen, um diese Einstellung zu ändern.',
+    );
+    help.id = 'schedule-dialog-checkable-hint';
+    control.setAttribute('aria-describedby', help.id);
+    wrapper.append(help);
+  }
+
+  return { wrapper, control };
+}
+
 export function editAppointment(
   current: Appointment | null,
   modules: Module[],
@@ -129,7 +185,7 @@ export function editAppointment(
     current ? 'Termin bearbeiten' : 'Termin hinzufügen',
   );
   const moduleSelect = element('select');
-  moduleSelect.autofocus = true;
+  moduleSelect.autofocus = current?.date !== '';
   moduleSelect.append(
     option('Ohne Modul', ''),
     ...modules.map((module) => option(`${module.code} · ${module.title}`, module.id)),
@@ -142,13 +198,31 @@ export function editAppointment(
 
   const title = input('text', current?.title ?? '');
   const titleLabel = field('Titel', title);
-  const date = input('date', current?.date ?? localDate(new Date()), true);
+  const date = input('date', current?.date ?? '');
+  date.autofocus = current?.date === '';
   const time = input('time', current?.time ?? '');
+  const dateFields = element('div', 'schedule-dialog-date-group');
+  const dateHint = element(
+    'p',
+    'schedule-dialog-hint',
+    'Ohne Datum steht der Termin unter „Datum offen“.',
+  );
+  dateHint.id = 'schedule-dialog-date-hint';
+  date.setAttribute('aria-describedby', dateHint.id);
+  dateHint.hidden = Boolean(date.value);
+  date.addEventListener('input', () => {
+    dateHint.hidden = Boolean(date.value);
+  });
+  dateFields.append(dates(field('Datum', date), field('Uhrzeit (optional)', time)), dateHint);
+  const alternative = alternativeFields(current);
+  const checkable = checkableField(current);
   fields.append(
     field('Modul', moduleSelect),
     field('Art', kind),
     titleLabel,
-    dates(field('Datum', date), field('Uhrzeit (optional)', time)),
+    dateFields,
+    alternative.section,
+    checkable.wrapper,
   );
 
   function updateTitleValidity() {
@@ -171,7 +245,7 @@ export function editAppointment(
     event.preventDefault();
     updateTitleValidity();
     if (!form.reportValidity()) return;
-    const appointment = {
+    const appointment: Appointment = {
       id: current?.id ?? crypto.randomUUID(),
       moduleId: moduleSelect.value || null,
       kind: kind.value,
@@ -179,7 +253,12 @@ export function editAppointment(
       date: date.value,
       time: time.value,
       done: current?.done ?? false,
+      checkable: checkable.control.checked,
     };
+    if (alternative.altDate.value) {
+      appointment.altDate = alternative.altDate.value;
+      if (alternative.altTime.value) appointment.altTime = alternative.altTime.value;
+    }
     dialog.close();
     onSave(appointment);
   });

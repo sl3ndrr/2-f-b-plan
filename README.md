@@ -6,11 +6,17 @@ Interaktiver Fortschrittstracker für den Göttinger Zwei-Fächer-Bachelor mit L
 
 1. **Termine** öffnen und über **Bearbeiten** den Semesterbeginn und das Semesterende festlegen. Beim ersten Start ist Oktober bis März oder April bis September vorausgewählt.
 2. Unter **+ Neuer Termin** ein offenes Modul aus dem aktuellen Plan wählen. **Alle Optionen** erweitert die Auswahl. Ohne Modul ist ein eigener Titel erforderlich.
-3. Die Art auswählen, etwa schriftliche oder mündliche Prüfung, Abgabe oder Präsentation. Datum eintragen und bei Bedarf die Uhrzeit ergänzen. Für ein Modul sind mehrere Termine möglich.
+3. Die Art auswählen, etwa schriftliche oder mündliche Prüfung, Abgabe oder Präsentation. Datum und Uhrzeit eintragen, soweit bekannt. Für ein Modul sind mehrere Termine möglich.
+4. Bei Bedarf **Alternativtermin** aufklappen und ein zweites Datum mit eigener optionaler Uhrzeit eintragen. Beide Zeitpunkte gehören zu einem Eintrag. Wenn beide feststehen, bestimmt der nächste noch ausstehende Zeitpunkt die Sortierung und den großen Countdown.
+5. **Termin abhakbar** ist voreingestellt. Deaktiviere die Option für reine Informationstermine. Du kannst sie später beim Bearbeiten ändern. Einen erledigten Termin musst du dafür zuerst wieder öffnen.
 
-Der Countdown verwendet die lokale Zeit des Geräts. Ohne Uhrzeit zählt der Kalendertag bis Mitternacht. Der Zeitstrahl zeigt heute und alle noch nicht abgehakten Termine innerhalb des Semesters. Ein Klick auf eine Markierung führt zum Eintrag oder öffnet eine Gruppe. Termine außerhalb des Zeitraums bleiben in der Liste sichtbar.
+Fehlt das Hauptdatum, steht der Eintrag unter **Datum offen** über den anstehenden Terminen. Über **Datum eintragen** kannst du den Termin später festlegen. Danach erscheint er automatisch in der passenden zeitlichen Gruppe. Ein bekanntes Alternativdatum bleibt auch bei offenem Hauptdatum auf dem Zeitstrahl sichtbar.
 
-Über die Terminzeile lässt sich der Eintrag bearbeiten oder löschen. Ein Haken am Termin verschiebt ihn nach **Erledigt**. Der Studienfortschritt bleibt davon unabhängig. Vergangene Termine lassen sich unter **Vergangen** aufklappen.
+Der Countdown verwendet die lokale Zeit des Geräts. Ohne Uhrzeit zählt der Kalendertag bis Mitternacht. Über **Liste** und **Kacheln** wechselst du die Darstellung. Der Browser merkt sich die Auswahl.
+
+Der Zeitstrahl zeigt heute und alle noch nicht abgehakten Haupt- und Alternativtermine ab Semesterbeginn. Liegt ein Datum nach dem Semesterende, reicht der farblich abgesetzte **Nachschreibezeitraum** bis zum letzten solchen Datum. Der Semesterfortschritt bezieht sich weiterhin auf die eingestellten Grenzen. Ein Klick auf eine Markierung führt zum Eintrag oder öffnet eine Gruppe.
+
+Über die Terminzeile oder Kachel lässt sich der Eintrag bearbeiten oder löschen. Ein Haken verschiebt den ganzen Eintrag nach **Erledigt**. Der Studienfortschritt bleibt davon unabhängig. Vergangene Termine lassen sich unter **Vergangen** aufklappen.
 
 ## Lokal starten
 
@@ -43,7 +49,7 @@ npx playwright install chromium
 npm run screenshots
 ```
 
-Das Skript erzeugt je eine helle und dunkle Ansicht für 390×844, 1280×800, 1920×1080, 2560×1440, 3440×1440 und 3840×2160 sowie zwei Ansichten des Terminplans mit Beispieldaten in `docs/screenshots/`. Es prüft außerdem horizontales Überlaufen, Spaltenpositionen, Terminfunktionen und den Start der Einzeldatei ohne Netz. Der CI-Lauf stellt die Screenshots als ZIP bereit.
+Das Skript erzeugt je eine helle und dunkle Ansicht für 390×844, 1280×800, 1920×1080, 2560×1440, 3440×1440 und 3840×2160 sowie die Listen- und Kachelansichten des Terminplans mit Beispieldaten für Desktop und Mobilgeräte in `docs/screenshots/`. Es prüft außerdem horizontales Überlaufen, Spaltenpositionen, Terminfunktionen und den Start der Einzeldatei ohne Netz. Der CI-Lauf stellt die Screenshots als ZIP bereit.
 
 ## Fortschritt sichern oder zurücksetzen
 
