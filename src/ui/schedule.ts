@@ -99,8 +99,7 @@ export function connectSchedule(
     row.scrollIntoView({ block: 'nearest' });
   }
 
-  function createRow(a: Appointment, next: Appointment, now: Date) {
-    const row = element('li', 'appointment');
+  function createCheck(a: Appointment) {
     const check = element('input');
     check.type = 'checkbox';
     check.checked = a.done;
@@ -117,18 +116,29 @@ export function connectSchedule(
       if (target && !target.closest('details:not([open])')) target.querySelector('input')?.focus();
       else target?.closest('details')?.querySelector('summary')?.focus();
     });
+    return check;
+  }
+
+  function createRow(a: Appointment, next: Appointment, now: Date) {
+    const row = element('li', 'appointment');
+    if (a.checkable !== false || a.done) row.append(createCheck(a));
     const button = element('button', 'appointment-edit');
     button.title = 'Termin bearbeiten';
-    const date = element('time', 'appointment-date mono');
-    date.dateTime = next.date + (next.time ? 'T' + next.time : '');
-    date.append(
-      element('b', '', formatDate(next.date)),
-      element(
-        'span',
-        '',
-        weekday.format(new Date(next.date)) + (next.time ? ' · ' + next.time + ' Uhr' : ''),
-      ),
-    );
+    if (next.date) {
+      const date = element('time', 'appointment-date mono');
+      date.dateTime = next.date + (next.time ? 'T' + next.time : '');
+      date.append(
+        element('b', '', formatDate(next.date)),
+        element(
+          'span',
+          '',
+          weekday.format(new Date(next.date)) + (next.time ? ' · ' + next.time + ' Uhr' : ''),
+        ),
+      );
+      button.append(date);
+    } else {
+      row.classList.add('undated');
+    }
     const main = element('span', 'appointment-name');
     const module = modules.get(a.moduleId ?? '');
     const { start, end } = store.get().schedule.semester;
@@ -136,12 +146,19 @@ export function connectSchedule(
     if (module) meta.push(a.title ? module.title : module.code);
     const isAlternate = next.date !== a.date || next.time !== a.time;
     if (isAlternate) meta.unshift('Alternativtermin');
-    if (next.date < start) meta.push('Vor Semesterbeginn');
+    if (!next.date && next.time) meta.push(next.time + ' Uhr');
+    if (next.date && next.date < start) meta.push('Vor Semesterbeginn');
     if (next.date > end) meta.push('Nachschreibezeitraum');
     main.append(element('b', '', titleOf(a)), element('span', '', meta.join(' · ')));
-    const remaining = countdown(next, now);
-    const timer = element('b', 'appointment-remaining mono', a.done ? 'Erledigt' : remaining.label);
-    if (!a.done) {
+    button.append(main);
+    if (a.done) {
+      button.append(element('b', 'appointment-remaining mono', 'Erledigt'));
+    } else if (!next.date) {
+      button.append(element('span', 'appointment-set-date', 'Datum eintragen'));
+    } else {
+      const remaining = countdown(next, now);
+      const timer = element('b', 'appointment-remaining mono', remaining.label);
+      button.append(timer);
       timers.set(next, timer);
       row.dataset.urgency = timer.dataset.urgency = remaining.past
         ? 'past'
@@ -153,7 +170,7 @@ export function connectSchedule(
     }
     const arrow = element('span', 'appointment-arrow', '›');
     arrow.setAttribute('aria-hidden', 'true');
-    button.append(date, main, timer, arrow, element('span', 'sr-only', 'Termin bearbeiten'));
+    button.append(arrow, element('span', 'sr-only', 'Termin bearbeiten'));
     if (a.altDate) {
       const other = isAlternate ? a : { ...a, date: a.altDate, time: a.altTime ?? '' };
       const secondary = element('span', 'appointment-secondary');
@@ -175,7 +192,7 @@ export function connectSchedule(
       button.append(secondary);
     }
     button.addEventListener('click', () => edit(a));
-    row.append(check, button);
+    row.append(button);
     rows.set(a.id, row);
     return row;
   }
@@ -189,9 +206,14 @@ export function connectSchedule(
       appointment,
       next: nextOccurrence(appointment, now),
     }));
-    const upcoming = occurrences.filter(({ next }) => !countdown(next, now).past);
-    badge.textContent = upcoming.length ? String(upcoming.length) : '';
-    badge.title = countLabel(upcoming.length) + ' anstehend';
+    const undated = occurrences.filter(({ appointment }) => !appointment.date);
+    const upcoming = occurrences.filter(({ next }) => next.date && !countdown(next, now).past);
+    const count = upcoming.length + undated.length;
+    badge.textContent = count ? String(count) : '';
+    badge.title =
+      countLabel(upcoming.length) +
+      ' anstehend' +
+      (undated.length ? ' · ' + undated.length + ' ohne Datum' : '');
     if (panel.hidden) return;
     upcoming.sort((a, b) => compareAppointments(a.next, b.next));
     const dates = formatDate(semester.start) + ' – ' + formatDate(semester.end);
@@ -207,7 +229,7 @@ export function connectSchedule(
       ),
     );
     const past = occurrences
-      .filter(({ next }) => countdown(next, now).past)
+      .filter(({ next }) => next.date && countdown(next, now).past)
       .sort((a, b) => compareAppointments(a.next, b.next))
       .reverse();
     const completed = appointments
@@ -229,18 +251,37 @@ export function connectSchedule(
       details.append(element('summary', 'mono', label + ' (' + items.length + ')'), list(items));
       return details;
     }
-    get('#agendaCount').textContent = countLabel(upcoming.length);
-    const empty = element('div', 'agenda-empty');
-    empty.append(
-      element('b', '', appointments.length ? 'Keine anstehenden Termine' : 'Noch keine Termine'),
-      element(
-        'p',
-        '',
-        'Mit „Neuer Termin“ kannst du eine Prüfung, eine Abgabe oder einen freien Termin eintragen.',
-      ),
-    );
+    const firstHeading = get('#agendaHeading');
+    const groups: HTMLElement[] = [];
+    function addGroup(id: string, title: string, items: typeof occurrences) {
+      const heading = groups.length ? element('h2', 'agenda-heading mono') : firstHeading;
+      if (heading !== firstHeading) {
+        heading.id = id + 'Heading';
+        groups.push(heading);
+      }
+      heading.replaceChildren(title, element('span', '', countLabel(items.length)));
+      const entries = list(items);
+      entries.id = id;
+      entries.setAttribute('aria-labelledby', heading.id);
+      groups.push(entries);
+    }
+    if (undated.length) addGroup('undated', 'Datum offen', undated);
+    if (upcoming.length) addGroup('upcoming', 'Anstehend', upcoming);
+    if (!groups.length) {
+      firstHeading.replaceChildren('Anstehend', element('span', '', countLabel(0)));
+      const empty = element('div', 'agenda-empty');
+      empty.append(
+        element('b', '', appointments.length ? 'Keine anstehenden Termine' : 'Noch keine Termine'),
+        element(
+          'p',
+          '',
+          'Mit „Neuer Termin“ kannst du eine Prüfung, eine Abgabe oder einen freien Termin eintragen.',
+        ),
+      );
+      groups.push(empty);
+    }
     agenda.replaceChildren(
-      upcoming.length ? list(upcoming) : empty,
+      ...groups,
       ...(past.length ? [archive('past', 'Vergangen', past)] : []),
       ...(completed.length ? [archive('completed', 'Erledigt', completed)] : []),
     );

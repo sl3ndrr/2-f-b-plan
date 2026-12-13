@@ -126,6 +126,14 @@ test('Alternativdatum ohne Uhrzeit bleibt bis zum Tageswechsel aktuell', () => {
   assert.deepEqual(nextOccurrence(sameDay, new Date(2026, 3, 1, 10)), { ...sameDay, time: '' });
 });
 
+test('Offenes Hauptdatum bleibt auch mit bekannten Uhrzeiten oder Alternativdatum offen', () => {
+  const open = { ...appointment, date: '', time: '10:00', altDate: '2026-04-04', altTime: '15:00' };
+  for (const now of [new Date(2026, 3, 1), new Date(2026, 3, 5)]) {
+    assert.equal(nextOccurrence(open, now), open);
+    assert.deepEqual(countdown(open, now), { label: 'Datum offen', past: false, days: 0 });
+  }
+});
+
 test('Dekodierung prüft Datum, Endgrenze, Termindaten und Modulbezug', () => {
   const free = { ...appointment, id: 'a2', moduleId: null, kind: 'Termin', title: 'Beratung' };
   const schedule = { semester, appointments: [appointment, free] };
@@ -152,6 +160,8 @@ test('Dekodierung prüft Datum, Endgrenze, Termindaten und Modulbezug', () => {
     { altTime: '13:00' },
     { altDate: null },
     { altTime: null },
+    { checkable: null },
+    { checkable: 'false' },
     { kind: 'Fremder Typ' },
     { done: 1 },
   ]) {
@@ -166,13 +176,22 @@ test('Dekodierung prüft Datum, Endgrenze, Termindaten und Modulbezug', () => {
   );
 });
 
-test('Terminsicherungen erhalten alle unterstützten Formate für das Alternativdatum', () => {
+test('Terminsicherungen erhalten offene Daten, separate Uhrzeiten und die Abhakbarkeit', () => {
   const appointments = [
     appointment,
     { ...appointment, id: 'a2', altDate: '2026-04-04', altTime: '15:00' },
     { ...appointment, id: 'a3', altDate: '2026-04-04' },
     { ...appointment, id: 'a4', altDate: '2026-04-04', altTime: '' },
     { ...appointment, id: 'a5', altDate: '', altTime: '' },
+    { ...appointment, id: 'a6', date: '', time: '13:00', checkable: false },
+    {
+      ...appointment,
+      id: 'a7',
+      date: '',
+      altDate: '2026-05-01',
+      altTime: '12:00',
+      checkable: true,
+    },
   ];
   const schedule = { semester, appointments };
   assert.deepEqual(importBackup(exportBackup(knownIds, schedule), knownIds), {
@@ -197,7 +216,9 @@ test('Lokaler Speicher ist isoliert und rettet gültige Termine', () => {
 
   const withAlternate = {
     semester,
-    appointments: [{ ...appointment, altDate: '2026-04-09', altTime: '16:20' }],
+    appointments: [
+      { ...appointment, date: '', altDate: '2026-04-09', altTime: '16:20', checkable: false },
+    ],
   };
   assert.equal(saveSchedule(storage, withAlternate), true);
   assert.deepEqual(loadSchedule(storage, knownIds, now), withAlternate);

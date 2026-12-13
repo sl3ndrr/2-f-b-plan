@@ -9,6 +9,7 @@ export type Appointment = {
   time: string;
   altDate?: string;
   altTime?: string;
+  checkable?: boolean;
   done: boolean;
 };
 
@@ -96,7 +97,7 @@ function occurrenceTime(date: string, time: string): number {
 }
 
 export function nextOccurrence(appointment: Appointment, now: Date): Appointment {
-  if (!appointment.altDate) return appointment;
+  if (!appointment.date || !appointment.altDate) return appointment;
 
   const altTime = appointment.altTime ?? '';
   const primary = occurrenceTime(appointment.date, appointment.time);
@@ -112,6 +113,7 @@ export function nextOccurrence(appointment: Appointment, now: Date): Appointment
 }
 
 export function countdown(appointment: Appointment, now: Date) {
+  if (!appointment.date) return { label: 'Datum offen', past: false, days: 0 };
   const days = dayNumber(appointment.date) - dayNumber(localDate(now));
   if (!appointment.time) return { label: dayLabel(days), past: days < 0, days };
   const milliseconds = occurrenceTime(appointment.date, appointment.time) - now.getTime();
@@ -129,7 +131,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function decodeAppointment(raw: unknown, knownIds: ReadonlySet<string>): Appointment | null {
   if (!isRecord(raw)) return null;
-  const { id, moduleId, kind, title, date, time, altDate, altTime, done } = raw;
+  const { id, moduleId, kind, title, date, time, altDate, altTime, checkable, done } = raw;
   if (
     typeof id !== 'string' ||
     !id.trim() ||
@@ -139,11 +141,12 @@ function decodeAppointment(raw: unknown, knownIds: ReadonlySet<string>): Appoint
     typeof title !== 'string' ||
     (moduleId === null && !title.trim()) ||
     typeof date !== 'string' ||
-    !validDate(date) ||
+    (date !== '' && !validDate(date)) ||
     !validTime(time) ||
     (altDate !== undefined &&
       (typeof altDate !== 'string' || (altDate !== '' && !validDate(altDate)))) ||
     (altTime !== undefined && (!validTime(altTime) || (altTime !== '' && !altDate))) ||
+    (checkable !== undefined && typeof checkable !== 'boolean') ||
     typeof done !== 'boolean'
   ) {
     return null;
@@ -151,6 +154,7 @@ function decodeAppointment(raw: unknown, knownIds: ReadonlySet<string>): Appoint
   const appointment: Appointment = { id, moduleId, kind, title, date, time, done };
   if (altDate !== undefined) appointment.altDate = altDate;
   if (altTime !== undefined) appointment.altTime = altTime;
+  if (checkable !== undefined) appointment.checkable = checkable;
   return appointment;
 }
 

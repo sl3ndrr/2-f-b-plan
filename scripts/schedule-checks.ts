@@ -24,6 +24,27 @@ export async function checkSchedule(browser: Browser, url: string, output: strin
     await page.getByLabel('Semesterende').fill('2027-03-31');
     await save();
 
+    const dateField = page.getByLabel('Datum', { exact: true });
+    const checkable = page.getByRole('checkbox', { name: 'Termin abhakbar' });
+    const undated = page.locator('#undated .appointment');
+    const consultation = undated.filter({ hasText: 'Prüfungstermin beim Sekretariat erfragen' });
+    await page.locator('#addAppointment').click();
+    assert.equal(await dateField.inputValue(), '');
+    assert.equal(await checkable.isChecked(), true);
+    await page.getByLabel('Titel').fill('Prüfungstermin beim Sekretariat erfragen');
+    await page.getByRole('combobox', { name: 'Art' }).selectOption('Mündliche Prüfung');
+    await checkable.uncheck();
+    await save();
+    assert.equal(await consultation.count(), 1);
+    assert.equal(await consultation.locator('input').count(), 0);
+    assert.equal(await page.locator('.semester-timeline__tick').count(), 0);
+    assert.equal(await page.locator('.agenda-empty').count(), 0);
+    await page.locator('#addAppointment').click();
+    await page.getByRole('combobox', { name: 'Modul' }).selectOption('p2611');
+    await page.getByRole('combobox', { name: 'Art' }).selectOption('Abgabe');
+    await page.getByLabel('Uhrzeit (optional)', { exact: true }).fill('12:00');
+    await save();
+
     for (const [moduleId, kind, title, date, time] of [
       ['i1101', 'Mündliche Prüfung', '', '2027-01-19', '14:15'],
       ['p2610', 'Abgabe', 'Versuchsprotokoll', '2026-12-17', ''],
@@ -52,7 +73,14 @@ export async function checkSchedule(browser: Browser, url: string, output: strin
     await page.reload();
     await page.locator('.semester-timeline__today').waitFor();
     assert.match(await page.locator('#semesterRange').innerText(), /12.10.2026/);
-    const upcoming = page.locator('#agenda > ul .appointment');
+    const upcoming = page.locator('#upcoming .appointment');
+    assert.match(await page.locator('#agendaHeading').innerText(), /Datum offen/);
+    assert.equal(await undated.count(), 2);
+    assert.equal(await undated.locator('.appointment-remaining').count(), 0);
+    assert.equal(await consultation.locator('input').count(), 0);
+    assert.equal(await undated.getByRole('checkbox').count(), 1);
+    assert.match(await undated.last().innerText(), /12:00 Uhr/);
+    assert.equal(await page.locator('#upcomingCount').textContent(), '8');
     assert.equal(await upcoming.count(), 6);
     assert.match(await upcoming.first().innerText(), /In 17 Std. 30 Min./);
     assert.match(await upcoming.nth(1).innerText(), /In 4 Tagen/);
@@ -80,12 +108,41 @@ export async function checkSchedule(browser: Browser, url: string, output: strin
         await page.mouse.move(0, 0);
         assert.ok((await page.evaluate(() => document.documentElement.scrollWidth)) <= width);
         assert.equal(await upcoming.count(), 6);
+        assert.equal(await undated.count(), 2);
+        assert.equal(await consultation.getByRole('checkbox').count(), 0);
         if (width > 320)
           await page.screenshot({ path: output + '/termine-' + layout + '-' + width + '.png' });
       }
     }
     await page.reload();
     assert.equal(await tiles.getAttribute('aria-pressed'), 'true');
+    await consultation.getByRole('button').click();
+    assert.equal(await checkable.isChecked(), false);
+    assert.equal(await dateField.evaluate((el) => el === document.activeElement), true);
+    await dateField.fill('2027-02-25');
+    await save();
+    assert.equal(await undated.count(), 1);
+    const dated = upcoming.filter({ hasText: 'Sekretariat' });
+    assert.equal(await dated.getByRole('checkbox').count(), 0);
+    assert.equal(await page.locator('.semester-timeline__tick').count(), 9);
+    await dated.getByRole('button').click();
+    await dateField.fill('');
+    await checkable.check();
+    await save();
+    await consultation.getByRole('checkbox').click();
+    await undated.getByRole('checkbox').click();
+    assert.equal(await undated.count(), 0);
+    assert.equal(await page.locator('.semester-timeline__tick').count(), 8);
+    assert.equal(await page.locator('#upcomingCount').textContent(), '6');
+    await page.locator('#completed summary').click();
+    await page
+      .locator('#completed .appointment')
+      .filter({ hasText: 'Sekretariat' })
+      .getByRole('button')
+      .click();
+    assert.equal(await checkable.isDisabled(), true);
+    await page.keyboard.press('Escape');
+    await page.locator('#completed summary').click();
     assert.equal(
       await upcoming
         .first()

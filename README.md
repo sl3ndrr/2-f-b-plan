@@ -6,8 +6,11 @@ Interaktiver Fortschrittstracker für den Göttinger Zwei-Fächer-Bachelor mit L
 
 1. **Termine** öffnen und über **Bearbeiten** den Semesterbeginn und das Semesterende festlegen. Beim ersten Start ist Oktober bis März oder April bis September vorausgewählt.
 2. Unter **+ Neuer Termin** ein offenes Modul aus dem aktuellen Plan wählen. **Alle Optionen** erweitert die Auswahl. Ohne Modul ist ein eigener Titel erforderlich.
-3. Die Art auswählen, etwa schriftliche oder mündliche Prüfung, Abgabe oder Präsentation. Datum eintragen und bei Bedarf die Uhrzeit ergänzen. Für ein Modul sind mehrere Termine möglich.
-4. Bei Bedarf **Alternativtermin** aufklappen und ein zweites Datum mit eigener optionaler Uhrzeit eintragen. Beide Zeitpunkte gehören zu einem Eintrag. Der nächste noch ausstehende Zeitpunkt bestimmt die Sortierung und den großen Countdown.
+3. Die Art auswählen, etwa schriftliche oder mündliche Prüfung, Abgabe oder Präsentation. Datum und Uhrzeit eintragen, soweit bekannt. Für ein Modul sind mehrere Termine möglich.
+4. Bei Bedarf **Alternativtermin** aufklappen und ein zweites Datum mit eigener optionaler Uhrzeit eintragen. Beide Zeitpunkte gehören zu einem Eintrag. Wenn beide feststehen, bestimmt der nächste noch ausstehende Zeitpunkt die Sortierung und den großen Countdown.
+5. **Termin abhakbar** ist voreingestellt. Deaktiviere die Option für reine Informationstermine. Du kannst sie später beim Bearbeiten ändern. Einen erledigten Termin musst du dafür zuerst wieder öffnen.
+
+Fehlt das Hauptdatum, steht der Eintrag unter **Datum offen** über den anstehenden Terminen. Über **Datum eintragen** kannst du den Termin später festlegen. Danach erscheint er automatisch in der passenden zeitlichen Gruppe. Ein bekanntes Alternativdatum bleibt auch bei offenem Hauptdatum auf dem Zeitstrahl sichtbar.
 
 Der Countdown verwendet die lokale Zeit des Geräts. Ohne Uhrzeit zählt der Kalendertag bis Mitternacht. Über **Liste** und **Kacheln** wechselst du die Darstellung. Der Browser merkt sich die Auswahl.
 

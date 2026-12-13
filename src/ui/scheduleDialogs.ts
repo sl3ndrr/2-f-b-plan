@@ -1,4 +1,4 @@
-import { appointmentKinds, localDate, validSemester } from '../domain/schedule';
+import { appointmentKinds, validSemester } from '../domain/schedule';
 import type { Appointment, Semester } from '../domain/schedule';
 import type { Module } from '../domain/types';
 import { element } from './dom';
@@ -151,6 +151,30 @@ function alternativeFields(current: Appointment | null) {
   return { section, altDate, altTime };
 }
 
+function checkableField(current: Appointment | null) {
+  const control = element('input');
+  control.type = 'checkbox';
+  control.checked = current?.checkable ?? true;
+  control.disabled = current?.done ?? false;
+  const wrapper = element('div', 'schedule-dialog-checkable');
+  const label = element('label', 'schedule-dialog-checkbox');
+  label.append(control, element('span', 'schedule-dialog-label', 'Termin abhakbar'));
+  wrapper.append(label);
+
+  if (control.disabled) {
+    const help = element(
+      'p',
+      'schedule-dialog-hint',
+      'Markiere den Termin zuerst wieder als offen, um diese Einstellung zu ändern.',
+    );
+    help.id = 'schedule-dialog-checkable-hint';
+    control.setAttribute('aria-describedby', help.id);
+    wrapper.append(help);
+  }
+
+  return { wrapper, control };
+}
+
 export function editAppointment(
   current: Appointment | null,
   modules: Module[],
@@ -161,7 +185,7 @@ export function editAppointment(
     current ? 'Termin bearbeiten' : 'Termin hinzufügen',
   );
   const moduleSelect = element('select');
-  moduleSelect.autofocus = true;
+  moduleSelect.autofocus = current?.date !== '';
   moduleSelect.append(
     option('Ohne Modul', ''),
     ...modules.map((module) => option(`${module.code} · ${module.title}`, module.id)),
@@ -174,15 +198,31 @@ export function editAppointment(
 
   const title = input('text', current?.title ?? '');
   const titleLabel = field('Titel', title);
-  const date = input('date', current?.date ?? localDate(new Date()), true);
+  const date = input('date', current?.date ?? '');
+  date.autofocus = current?.date === '';
   const time = input('time', current?.time ?? '');
+  const dateFields = element('div', 'schedule-dialog-date-group');
+  const dateHint = element(
+    'p',
+    'schedule-dialog-hint',
+    'Ohne Datum steht der Termin unter „Datum offen“.',
+  );
+  dateHint.id = 'schedule-dialog-date-hint';
+  date.setAttribute('aria-describedby', dateHint.id);
+  dateHint.hidden = Boolean(date.value);
+  date.addEventListener('input', () => {
+    dateHint.hidden = Boolean(date.value);
+  });
+  dateFields.append(dates(field('Datum', date), field('Uhrzeit (optional)', time)), dateHint);
   const alternative = alternativeFields(current);
+  const checkable = checkableField(current);
   fields.append(
     field('Modul', moduleSelect),
     field('Art', kind),
     titleLabel,
-    dates(field('Datum', date), field('Uhrzeit (optional)', time)),
+    dateFields,
     alternative.section,
+    checkable.wrapper,
   );
 
   function updateTitleValidity() {
@@ -213,6 +253,7 @@ export function editAppointment(
       date: date.value,
       time: time.value,
       done: current?.done ?? false,
+      checkable: checkable.control.checked,
     };
     if (alternative.altDate.value) {
       appointment.altDate = alternative.altDate.value;

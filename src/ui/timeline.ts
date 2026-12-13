@@ -110,7 +110,7 @@ export function createTimeline(
   const days = dayNumber(semester.end) - start;
   const scheduled: TimelineAppointment[] = [];
   for (const appointment of appointments) {
-    if (appointment.date >= semester.start) {
+    if (appointment.date && appointment.date >= semester.start) {
       scheduled.push({ ...appointment, alternative: false });
     }
     if (appointment.altDate && appointment.altDate >= semester.start) {

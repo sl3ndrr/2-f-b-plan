@@ -37,6 +37,7 @@
 }
 
 .schedule-dialog-fields,
+.schedule-dialog-date-group,
 .schedule-dialog-dates,
 .schedule-dialog-field {
   display: grid;
@@ -52,8 +53,36 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.schedule-dialog-field {
+.schedule-dialog-field,
+.schedule-dialog-date-group {
   gap: 0.3125rem;
+}
+
+.schedule-dialog-hint {
+  margin: 0;
+  color: var(--mut);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.schedule-dialog-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  inline-size: fit-content;
+  min-block-size: 2rem;
+}
+
+.schedule-dialog-checkbox input {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  margin: 0;
+  accent-color: var(--ac);
+}
+
+.schedule-dialog-checkbox:has(input:enabled),
+.schedule-dialog-checkbox input:enabled {
+  cursor: pointer;
 }
 
 .schedule-dialog-label {

@@ -44,6 +44,7 @@
       #addAppointment,
       .semester-range span,
       .appointment input,
+      .appointment-set-date,
       .appointment-arrow,
       .appointment-archive
     ) {
