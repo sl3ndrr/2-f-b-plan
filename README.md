@@ -1,6 +1,16 @@
 # Vincents Plan · Physik × Informatik
 
-Interaktiver Fortschrittstracker für den Göttinger Zwei-Fächer-Bachelor mit Lehramtsoption. Die Anwendung zeigt Vincents 180-C-Plan oder alle erfassten Moduloptionen und speichert Haken lokal im Browser.
+Interaktiver Fortschrittstracker für den Göttinger Zwei-Fächer-Bachelor mit Lehramtsoption. Die Anwendung zeigt Vincents 180-C-Plan oder alle erfassten Moduloptionen. Modulhaken, Termine und Semestergrenzen werden lokal im Browser gespeichert.
+
+## Termine planen
+
+1. **Termine** öffnen und über **Bearbeiten** den Semesterbeginn und das Semesterende festlegen. Beim ersten Start ist Oktober bis März oder April bis September vorausgewählt.
+2. Unter **+ Neuer Termin** ein offenes Modul aus dem aktuellen Plan wählen. **Alle Optionen** erweitert die Auswahl. Ohne Modul ist ein eigener Titel erforderlich.
+3. Die Art auswählen, etwa schriftliche oder mündliche Prüfung, Abgabe oder Präsentation. Datum eintragen und bei Bedarf die Uhrzeit ergänzen. Für ein Modul sind mehrere Termine möglich.
+
+Der Countdown verwendet die lokale Zeit des Geräts. Ohne Uhrzeit zählt der Kalendertag bis Mitternacht. Der Zeitstrahl zeigt heute und alle noch nicht abgehakten Termine innerhalb des Semesters. Ein Klick auf eine Markierung führt zum Eintrag oder öffnet eine Gruppe. Termine außerhalb des Zeitraums bleiben in der Liste sichtbar.
+
+Über die Terminzeile lässt sich der Eintrag bearbeiten oder löschen. Ein Haken am Termin verschiebt ihn nach **Erledigt**. Der Studienfortschritt bleibt davon unabhängig. Vergangene Termine lassen sich unter **Vergangen** aufklappen.
 
 ## Lokal starten
 
@@ -33,13 +43,13 @@ npx playwright install chromium
 npm run screenshots
 ```
 
-Das Skript erzeugt je eine helle und dunkle Ansicht für 390×844, 1280×800, 1920×1080, 2560×1440, 3440×1440 und 3840×2160 in `docs/screenshots/`. Es prüft außerdem horizontales Überlaufen, Spaltenpositionen und den Start der Einzeldatei ohne Netz. Der CI-Lauf stellt die Screenshots als ZIP bereit.
+Das Skript erzeugt je eine helle und dunkle Ansicht für 390×844, 1280×800, 1920×1080, 2560×1440, 3440×1440 und 3840×2160 sowie zwei Ansichten des Terminplans mit Beispieldaten in `docs/screenshots/`. Es prüft außerdem horizontales Überlaufen, Spaltenpositionen, Terminfunktionen und den Start der Einzeldatei ohne Netz. Der CI-Lauf stellt die Screenshots als ZIP bereit.
 
 ## Fortschritt sichern oder zurücksetzen
 
-**Sichern** lädt eine JSON-Datei mit den gesetzten Haken herunter. **Laden** ersetzt die Haken durch die Sicherung und meldet verworfene unbekannte IDs. **Kopieren** übernimmt Gruppenstände und offene Pflichtmodule in die Zwischenablage. Die Druckansicht enthält denselben Bericht.
+Unter **Daten** lädt **Sichern** eine JSON-Datei mit Haken, Semester und Terminen herunter. **Laden** ersetzt diese Daten nach Bestätigung. Ältere Sicherungen ohne Terminplan ersetzen nur die Haken. Unbekannte Modul-IDs der Haken werden verworfen und gemeldet. **Fortschritt kopieren** übernimmt Gruppenstände und offene Pflichtmodule in die Zwischenablage. Die Druckansicht zeigt je nach Ansicht den Fortschrittsbericht oder die anstehenden Termine.
 
-**Zurücksetzen** löscht nach Bestätigung ausschließlich die Haken. Modus und Theme (`zfb2_theme`) bleiben gespeichert.
+**Zurücksetzen** löscht nach Bestätigung ausschließlich die Modulhaken. Semester, Termine, Modus und Theme bleiben gespeichert.
 
 ## Contributors
 

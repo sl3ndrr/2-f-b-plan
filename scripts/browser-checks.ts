@@ -142,6 +142,7 @@ export async function checkInteractions(browser: Browser, url: string) {
       assert.ok(Math.abs(widths.end - widths.target) < 0.01);
     }
 
+    await page.locator('#tools summary').click();
     await page.locator('#bDemo').click();
     await page.locator('.hero.complete').waitFor();
     assert.equal(
@@ -152,11 +153,14 @@ export async function checkInteractions(browser: Browser, url: string) {
     );
 
     const downloaded = page.waitForEvent('download');
+    await page.locator('#tools summary').click();
     await page.getByRole('button', { name: 'Sichern' }).click();
     const backup = JSON.parse(await readFile(await (await downloaded).path(), 'utf8'));
     assert.equal(backup.version, 1);
     assert.equal(backup.done.length, 30);
+    assert.deepEqual(backup.schedule.appointments, []);
 
+    await page.locator('#tools summary').click();
     await page.locator('#bReset').click();
     await page.locator('#bReset').click();
     assert.equal(await stored('zfb2_done_v2'), '[]');

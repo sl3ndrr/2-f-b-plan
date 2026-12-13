@@ -13,6 +13,7 @@ import { connectTheme } from './ui/theme';
 import { createTiles } from './ui/tiles';
 import { createToast } from './ui/toast';
 import { connectToolbar } from './ui/toolbar';
+import { connectSchedule } from './ui/schedule';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/layout.css';
@@ -23,6 +24,9 @@ import './styles/module-list.css';
 import './styles/module-row.css';
 import './styles/feedback.css';
 import './styles/motion.css';
+import './styles/schedule.css';
+import './styles/timeline.css';
+import './styles/schedule-dialogs.css';
 import './styles/print.css';
 
 const storage = () => localStorage;
@@ -60,11 +64,12 @@ const list = createModuleList(
   store.clearGroup,
 );
 const toolbar = connectToolbar(data, store, toast, celebrate);
+connectSchedule(data, store, toast);
 
-document.title = data.meta.title;
 get('footer').append(data.meta.source, element('br'), data.meta.planNote);
 
 function render(state: ReturnType<typeof store.get>, previous?: typeof state) {
+  if (previous && state.schedule !== previous.schedule && state.done === previous.done) return;
   const status = progress(data, state);
   hero.update(status);
   tiles(status, state.filter.category);
