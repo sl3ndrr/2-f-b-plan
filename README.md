@@ -20,7 +20,9 @@ Der Zeitstrahl zeigt heute und alle noch nicht abgehakten Haupt- und Alternativt
 
 ## Lokal starten
 
-Node.js ab 22.13 installieren, danach:
+Für die lokale Entwicklung empfiehlt sich die [aktuelle LTS-Version von Node.js](https://nodejs.org/de/download). Der GitHub-Workflow wählt bei jedem Lauf die neueste verfügbare LTS-Version (`lts/*`). Die Mindestversion des Projekts bleibt 22.13.
+
+Die folgenden Befehle installieren die Abhängigkeiten, starten den Entwicklungsserver und prüfen das Projekt. Für die Prüfung kannst du ein zweites Terminal verwenden.
 
 ```sh
 npm ci
