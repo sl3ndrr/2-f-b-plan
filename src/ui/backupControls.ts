@@ -10,14 +10,15 @@ export function ignoredIdsLabel(count: number) {
 export function connectBackup(store: Store, toast: (message: string) => void) {
   const fileInput = get<HTMLInputElement>('#backupFile');
   get('#bSave').addEventListener('click', () => {
-    const file = new Blob([exportBackup(store.get().done)], { type: 'application/json' });
+    const { done, schedule } = store.get();
+    const file = new Blob([exportBackup(done, schedule)], { type: 'application/json' });
     const url = URL.createObjectURL(file);
     const link = element('a');
     link.href = url;
     link.download = '2-f-b-plan-fortschritt.json';
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    toast('Fortschritt gesichert');
+    toast('Fortschritt und Termine gesichert');
   });
 
   get('#bLoad').addEventListener('click', () => fileInput.click());
@@ -26,9 +27,19 @@ export function connectBackup(store: Store, toast: (message: string) => void) {
     fileInput.value = '';
     if (!file) return;
     try {
-      const { done, unknown } = importBackup(await file.text(), store.knownIds);
-      store.restore(done);
-      toast(unknown ? `Fortschritt geladen · ${ignoredIdsLabel(unknown)}` : 'Fortschritt geladen');
+      const backup = importBackup(await file.text(), store.knownIds);
+      const schedule = 'schedule' in backup ? backup.schedule : undefined;
+      if (schedule && !window.confirm('Haken, Semester und Termine durch die Sicherung ersetzen?'))
+        return;
+      store.restore(backup.done, schedule);
+      const label = schedule ? 'Fortschritt und Termine geladen' : 'Fortschritt geladen';
+      toast(
+        !store.get().scheduleSaved
+          ? 'Termine nur für diese Sitzung geladen'
+          : backup.unknown
+            ? `${label} · ${ignoredIdsLabel(backup.unknown)}`
+            : label,
+      );
     } catch (error) {
       const message =
         error instanceof SyntaxError

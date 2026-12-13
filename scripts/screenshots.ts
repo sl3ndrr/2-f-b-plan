@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { chromium, type Page } from 'playwright';
 import { preview } from 'vite';
 import { checkContrast, checkInteractions } from './browser-checks.ts';
+import { checkSchedule } from './schedule-checks.ts';
 
 const viewports = [
   [390, 844],
@@ -64,7 +65,7 @@ async function checkLayout(page: Page, width: number) {
 const server = await preview({ preview: { host: '127.0.0.1', port: 4173, strictPort: true } });
 const url = server.resolvedUrls?.local[0];
 assert.ok(url);
-const output = 'docs/screenshots';
+const output = process.env.SCREENSHOT_DIR || 'docs/screenshots';
 await mkdir(output, { recursive: true });
 try {
   const browser = await chromium.launch();
@@ -94,12 +95,21 @@ try {
     }
 
     await checkInteractions(browser, url);
+    await checkSchedule(browser, url, output);
 
     const offline = await browser.newContext({ offline: true, reducedMotion: 'reduce' });
     const page = await offline.newPage();
     await page.goto(pathToFileURL(resolve('dist-single/index.html')).href);
+    await page.locator('#tools summary').click();
     await page.getByRole('button', { name: 'Plan abhaken' }).click();
     await page.locator('.big').getByText('180', { exact: true }).waitFor();
+    await page.locator('#scheduleLink').click();
+    await page.locator('#addAppointment').click();
+    assert.equal(await page.getByRole('combobox', { name: 'Modul' }).locator('option').count(), 1);
+    await page.getByLabel('Titel', { exact: true }).fill('Beratung');
+    await page.getByRole('button', { name: 'Speichern' }).click();
+    await page.reload();
+    await page.locator('.appointment-name').filter({ hasText: 'Beratung' }).waitFor();
     await offline.close();
   } finally {
     await browser.close();

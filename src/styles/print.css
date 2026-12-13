@@ -35,6 +35,29 @@
     overflow-wrap: anywhere;
   }
 
+  .w:has(#schedule:not([hidden]))
+    :is(
+      .print-report,
+      footer,
+      #timeline,
+      #addAppointment,
+      .semester-range span,
+      .appointment input,
+      .appointment-arrow,
+      .appointment-archive
+    ) {
+    display: none;
+  }
+  #schedule .appointment {
+    break-inside: avoid;
+  }
+  #schedule,
+  #schedule * {
+    background: white;
+    color: black;
+    box-shadow: none;
+  }
+
   footer {
     color: #222;
     border-color: #bbb;

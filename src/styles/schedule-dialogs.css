@@ -1,0 +1,125 @@
+.schedule-dialog {
+  inline-size: min(32rem, calc(100% - 2rem));
+  max-inline-size: 100%;
+  max-block-size: calc(100% - 2rem);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 0.0625rem solid var(--bd);
+  border-block-start: 0.25rem solid var(--ac);
+  border-radius: 0.875rem;
+  background: var(--card);
+  color: var(--tx);
+  box-shadow: 0 1.25rem 3.75rem rgb(0 10 25 / 35%);
+}
+
+.schedule-dialog::backdrop {
+  background: rgb(5 13 27 / 62%);
+}
+
+.schedule-dialog-form {
+  display: grid;
+  gap: 1.25rem;
+  padding: clamp(1rem, 5vw, 1.625rem);
+}
+
+.schedule-dialog-title {
+  margin: 0;
+  font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  font-size: clamp(1.125rem, 4vw, 1.375rem);
+  line-height: 1.3;
+  letter-spacing: -0.035em;
+}
+
+.schedule-dialog-message {
+  margin: 0;
+  color: var(--mut);
+}
+
+.schedule-dialog-fields,
+.schedule-dialog-dates,
+.schedule-dialog-field {
+  display: grid;
+  min-inline-size: 0;
+}
+
+.schedule-dialog-fields,
+.schedule-dialog-dates {
+  gap: 0.875rem;
+}
+
+.schedule-dialog-dates {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.schedule-dialog-field {
+  gap: 0.3125rem;
+}
+
+.schedule-dialog-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.schedule-dialog-field :is(input, select) {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 2.75rem;
+  padding: 0.4375rem 0.6875rem;
+  border: 0.0625rem solid var(--bd);
+  border-radius: 0.5rem;
+  background: var(--bg);
+  color: var(--tx);
+  font: inherit;
+  font-size: 1rem;
+}
+
+.schedule-dialog-field select {
+  text-overflow: ellipsis;
+}
+
+.schedule-dialog-field :is(input, select):hover {
+  border-color: var(--ac);
+}
+
+.schedule-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding-block-start: 1rem;
+  border-block-start: 0.0625rem solid var(--bd);
+}
+
+.schedule-dialog .schedule-dialog-button {
+  min-block-size: 2.75rem;
+  font-size: 0.8125rem;
+}
+
+.schedule-dialog .schedule-dialog-primary {
+  border-color: var(--ac);
+  background: var(--ac);
+  color: var(--card);
+}
+
+.schedule-dialog .schedule-dialog-remove {
+  margin-inline-end: auto;
+  color: var(--th);
+}
+
+.schedule-dialog .schedule-dialog-destructive {
+  border-color: var(--th);
+  background: var(--th);
+  color: var(--card);
+}
+
+.schedule-dialog .schedule-dialog-destructive:hover,
+.schedule-dialog .schedule-dialog-remove:hover {
+  border-color: var(--th);
+}
+
+@media (max-width: 24rem) {
+  .schedule-dialog-dates {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -36,20 +36,39 @@ export function connectToolbar(
   });
 
   const reset = get('#bReset');
+  const tools = get<HTMLDetailsElement>('#tools');
+  const summary = get('#tools summary');
+  document.addEventListener('click', (event) => {
+    if (!tools.open || !(event.target instanceof Element)) return;
+    if (!tools.contains(event.target)) tools.open = false;
+    else if (event.target.closest('button') && (event.target !== reset || !armed)) {
+      tools.open = false;
+      summary.focus();
+    }
+  });
+  tools.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      tools.open = false;
+      summary.focus();
+    }
+  });
+  tools.addEventListener('toggle', () => {
+    if (!tools.open) disarm();
+  });
   let armed = false;
   let resetTimeout: number;
   function disarm() {
+    window.clearTimeout(resetTimeout);
     armed = false;
     reset.textContent = 'Zurücksetzen';
   }
   reset.addEventListener('click', () => {
     if (!armed) {
       armed = true;
-      reset.textContent = 'Wirklich löschen?';
+      reset.textContent = 'Alle Haken löschen?';
       resetTimeout = window.setTimeout(disarm, 3000);
       return;
     }
-    window.clearTimeout(resetTimeout);
     disarm();
     store.reset();
     toast('rm -rf: alle Haken entfernt');

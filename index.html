@@ -21,37 +21,81 @@
           <h1><u>Physik</u> × <s>Informatik</s></h1>
         </div>
         <div class="acts">
-          <div class="seg" id="mode">
+          <details id="tools">
+            <summary class="btn">Daten</summary>
+            <div class="tools-panel">
+              <button class="btn" id="bSave">Sichern</button>
+              <button class="btn" id="bLoad">Laden</button>
+              <button class="btn" id="bCopy">Fortschritt kopieren</button>
+              <button class="btn" id="bDemo">Plan abhaken</button>
+              <button class="btn warn" id="bReset">Zurücksetzen</button>
+            </div>
+          </details>
+          <input type="file" id="backupFile" accept="application/json,.json" hidden />
+          <button class="btn" id="bTheme" aria-label="Dunkelmodus" title="Hell/Dunkel wechseln">
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" />
+            </svg>
+          </button>
+        </div>
+        <div class="view-bar">
+          <nav aria-label="Ansicht">
+            <a href="#studium" id="studyLink">Studienfortschritt</a>
+            <a href="#termine" id="scheduleLink">Termine <span id="upcomingCount"></span></a>
+          </nav>
+          <div class="seg" id="mode" role="group" aria-label="Modulauswahl">
             <button data-mode="plan">Vincents Plan</button
             ><button data-mode="all">Alle Optionen</button>
           </div>
-          <button class="btn" id="bDemo">Plan abhaken</button>
-          <button class="btn" id="bSave">Sichern</button>
-          <button class="btn" id="bLoad" title="Vorhandene Haken durch eine Sicherung ersetzen">
-            Laden
-          </button>
-          <input type="file" id="backupFile" accept="application/json,.json" hidden />
-          <button class="btn" id="bCopy">Kopieren</button>
-          <button class="btn warn" id="bReset">Zurücksetzen</button>
-          <button class="btn" id="bTheme" aria-label="Hell/Dunkel wechseln">Hell/Dunkel</button>
         </div>
       </header>
-      <main class="dashboard">
-        <aside id="dyn" class="dashboard-summary" aria-label="Studienübersicht"></aside>
-        <section class="module-panel" aria-label="Modulliste">
-          <div class="bar2">
-            <input
-              id="q"
-              type="search"
-              placeholder="grep: Modul, Code, Stichwort"
-              aria-label="Modul suchen"
-            />
-            <div class="seg" id="seg">
-              <button data-st="all">Alle</button><button data-st="open">Offen</button
-              ><button data-st="done">Absolviert</button>
+      <main>
+        <div class="dashboard">
+          <aside id="dyn" class="dashboard-summary" aria-label="Studienübersicht"></aside>
+          <section class="module-panel" aria-label="Modulliste">
+            <div class="bar2">
+              <input
+                id="q"
+                type="search"
+                placeholder="grep: Modul, Code, Stichwort"
+                aria-label="Modul suchen"
+              />
+              <div class="seg" id="seg">
+                <button data-st="all">Alle</button><button data-st="open">Offen</button
+                ><button data-st="done">Absolviert</button>
+              </div>
             </div>
+            <div id="list" class="module-grid" tabindex="-1"></div>
+          </section>
+        </div>
+        <section id="schedule" aria-label="Termine" hidden>
+          <div class="semester-panel">
+            <div class="semester-tools">
+              <div>
+                <h2 class="mono">Semester</h2>
+                <button
+                  class="semester-range"
+                  id="semesterRange"
+                  title="Semester bearbeiten"
+                ></button>
+              </div>
+              <button class="btn" id="addAppointment">+ Neuer Termin</button>
+            </div>
+            <div id="timeline"></div>
           </div>
-          <div id="list" class="module-grid" tabindex="-1"></div>
+          <p id="scheduleWarning" role="alert" hidden>
+            Termine konnten nur für diese Sitzung gespeichert werden. Sichere sie unter „Daten“.
+          </p>
+          <div id="agenda"></div>
         </section>
       </main>
       <pre class="print-report" id="printReport"></pre>

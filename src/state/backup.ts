@@ -1,9 +1,10 @@
 import { decodeDone } from './storage';
+import { decodeSchedule, type Schedule } from '../domain/schedule';
 
 const version = 1;
 
-export function exportBackup(done: ReadonlySet<string>) {
-  return JSON.stringify({ version, done: [...done] }, null, 2) + '\n';
+export function exportBackup(done: ReadonlySet<string>, schedule?: Schedule) {
+  return JSON.stringify({ version, done: [...done], schedule }, null, 2) + '\n';
 }
 
 export function importBackup(text: string, knownIds: ReadonlySet<string>) {
@@ -23,5 +24,8 @@ export function importBackup(text: string, knownIds: ReadonlySet<string>) {
   if (!result || (result.unknown && !result.done.size)) {
     throw new Error('Die Datei enthält keine bekannten Modul-IDs.');
   }
-  return result;
+  if (!('schedule' in raw)) return result;
+  const schedule = decodeSchedule(raw.schedule, knownIds);
+  if (!schedule) throw new Error('Ungültige Termindaten.');
+  return { ...result, schedule };
 }
