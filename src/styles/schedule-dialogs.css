@@ -78,8 +78,40 @@
   text-overflow: ellipsis;
 }
 
-.schedule-dialog-field :is(input, select):hover {
+.schedule-dialog-field :is(input, select):enabled:hover {
   border-color: var(--ac);
+}
+
+.schedule-dialog-alternative {
+  min-inline-size: 0;
+  border: 0.0625rem solid var(--bd);
+  border-radius: 0.5rem;
+}
+
+.schedule-dialog-summary {
+  padding: 0.625rem 0.75rem;
+  color: var(--ac);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.schedule-dialog-alternative-content {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  padding: 0 0.75rem 0.75rem;
+}
+
+.schedule-dialog-alternative-content .schedule-dialog-dates {
+  inline-size: 100%;
+}
+
+.schedule-dialog-alternative-content input:disabled {
+  opacity: 0.55;
+}
+
+.schedule-dialog .schedule-dialog-alternative-remove {
+  color: var(--th);
 }
 
 .schedule-dialog-actions {

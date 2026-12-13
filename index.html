@@ -95,6 +95,23 @@
           <p id="scheduleWarning" role="alert" hidden>
             Termine konnten nur für diese Sitzung gespeichert werden. Sichere sie unter „Daten“.
           </p>
+          <div class="agenda-toolbar">
+            <h2 class="agenda-heading mono">Anstehend <span id="agendaCount"></span></h2>
+            <div class="seg" id="agendaLayout" role="group" aria-label="Terminansicht">
+              <button data-layout="list" aria-controls="agenda">
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M1 3h2m2 0h10M1 8h2m2 0h10M1 13h2m2 0h10" />
+                </svg>
+                Liste
+              </button>
+              <button data-layout="tiles" aria-controls="agenda">
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M1 1h5v5H1zM10 1h5v5h-5zM1 10h5v5H1zM10 10h5v5h-5z" />
+                </svg>
+                Kacheln
+              </button>
+            </div>
+          </div>
           <div id="agenda"></div>
         </section>
       </main>

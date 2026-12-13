@@ -119,6 +119,38 @@ function option(label: string, value: string) {
   return node;
 }
 
+function alternativeFields(current: Appointment | null) {
+  const section = element('details', 'schedule-dialog-alternative');
+  const summary = element('summary', 'schedule-dialog-summary', 'Alternativtermin');
+  const content = element('div', 'schedule-dialog-alternative-content');
+  const altDate = input('date', current?.altDate ?? '');
+  const altTime = input('time', current?.altTime ?? '');
+  const remove = button('Alternativtermin entfernen', 'schedule-dialog-alternative-remove');
+  section.open = Boolean(altDate.value);
+  altTime.disabled = !altDate.value;
+
+  altDate.addEventListener('input', () => {
+    altTime.disabled = !altDate.value;
+  });
+  altDate.addEventListener('invalid', () => {
+    section.open = true;
+  });
+  remove.addEventListener('click', () => {
+    altDate.value = '';
+    altTime.value = '';
+    altTime.disabled = true;
+    section.open = false;
+    summary.focus();
+  });
+
+  content.append(
+    dates(field('Alternativdatum', altDate), field('Alternative Uhrzeit (optional)', altTime)),
+    remove,
+  );
+  section.append(summary, content);
+  return { section, altDate, altTime };
+}
+
 export function editAppointment(
   current: Appointment | null,
   modules: Module[],
@@ -144,11 +176,13 @@ export function editAppointment(
   const titleLabel = field('Titel', title);
   const date = input('date', current?.date ?? localDate(new Date()), true);
   const time = input('time', current?.time ?? '');
+  const alternative = alternativeFields(current);
   fields.append(
     field('Modul', moduleSelect),
     field('Art', kind),
     titleLabel,
     dates(field('Datum', date), field('Uhrzeit (optional)', time)),
+    alternative.section,
   );
 
   function updateTitleValidity() {
@@ -171,7 +205,7 @@ export function editAppointment(
     event.preventDefault();
     updateTitleValidity();
     if (!form.reportValidity()) return;
-    const appointment = {
+    const appointment: Appointment = {
       id: current?.id ?? crypto.randomUUID(),
       moduleId: moduleSelect.value || null,
       kind: kind.value,
@@ -180,6 +214,10 @@ export function editAppointment(
       time: time.value,
       done: current?.done ?? false,
     };
+    if (alternative.altDate.value) {
+      appointment.altDate = alternative.altDate.value;
+      if (alternative.altTime.value) appointment.altTime = alternative.altTime.value;
+    }
     dialog.close();
     onSave(appointment);
   });

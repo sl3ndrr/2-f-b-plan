@@ -1,5 +1,12 @@
 import { activeModules } from '../domain/rules';
-import { compareAppointments, countdown, localDate, type Appointment } from '../domain/schedule';
+import {
+  compareAppointments,
+  countdown,
+  localDate,
+  nextOccurrence,
+  type Appointment,
+} from '../domain/schedule';
+import { loadLayout, saveLayout, type AgendaLayout } from '../state/preferences';
 import type { Data } from '../domain/types';
 import type { Store } from '../state/store';
 import { element, get } from './dom';
@@ -11,7 +18,12 @@ const weekday = new Intl.DateTimeFormat('de-DE', { weekday: 'short', timeZone: '
 const formatDate = (day: string) => dateFormat.format(new Date(day));
 const countLabel = (n: number) => (n === 1 ? '1 Termin' : n + ' Termine');
 
-export function connectSchedule(data: Data, store: Store, toast: (message: string) => void) {
+export function connectSchedule(
+  data: Data,
+  store: Store,
+  toast: (message: string) => void,
+  storage: () => Storage,
+) {
   const panel = get('#schedule');
   const dashboard = get('.dashboard');
   const range = get('#semesterRange');
@@ -23,6 +35,24 @@ export function connectSchedule(data: Data, store: Store, toast: (message: strin
   const rows = new Map<string, HTMLElement>();
   const timers = new Map<Appointment, HTMLElement>();
   const titleOf = (a: Appointment) => a.title || modules.get(a.moduleId ?? '')?.title || a.kind;
+  const layoutButtons = get('#agendaLayout').querySelectorAll('button');
+  function applyLayout(layout: AgendaLayout) {
+    agenda.dataset.layout = layout;
+    for (const button of layoutButtons) {
+      const active = button.dataset.layout === layout;
+      button.classList.toggle('on', active);
+      button.setAttribute('aria-pressed', String(active));
+    }
+  }
+  applyLayout(loadLayout(storage));
+  for (const button of layoutButtons) {
+    button.addEventListener('click', () => {
+      const layout = button.dataset.layout === 'tiles' ? 'tiles' : 'list';
+      if (layout === agenda.dataset.layout) return;
+      applyLayout(layout);
+      saveLayout(storage, layout);
+    });
+  }
 
   function setAppointments(appointments: Appointment[], message: string) {
     store.setSchedule({ ...store.get().schedule, appointments });
@@ -69,7 +99,7 @@ export function connectSchedule(data: Data, store: Store, toast: (message: strin
     row.scrollIntoView({ block: 'nearest' });
   }
 
-  function createRow(a: Appointment, now: Date) {
+  function createRow(a: Appointment, next: Appointment, now: Date) {
     const row = element('li', 'appointment');
     const check = element('input');
     check.type = 'checkbox';
@@ -90,13 +120,13 @@ export function connectSchedule(data: Data, store: Store, toast: (message: strin
     const button = element('button', 'appointment-edit');
     button.title = 'Termin bearbeiten';
     const date = element('time', 'appointment-date mono');
-    date.dateTime = a.date + (a.time ? 'T' + a.time : '');
+    date.dateTime = next.date + (next.time ? 'T' + next.time : '');
     date.append(
-      element('b', '', formatDate(a.date)),
+      element('b', '', formatDate(next.date)),
       element(
         'span',
         '',
-        weekday.format(new Date(a.date)) + (a.time ? ' · ' + a.time + ' Uhr' : ''),
+        weekday.format(new Date(next.date)) + (next.time ? ' · ' + next.time + ' Uhr' : ''),
       ),
     );
     const main = element('span', 'appointment-name');
@@ -104,13 +134,16 @@ export function connectSchedule(data: Data, store: Store, toast: (message: strin
     const { start, end } = store.get().schedule.semester;
     const meta = [a.kind];
     if (module) meta.push(a.title ? module.title : module.code);
-    if (a.date < start || a.date > end) meta.push('Außerhalb des Semesters');
+    const isAlternate = next.date !== a.date || next.time !== a.time;
+    if (isAlternate) meta.unshift('Alternativtermin');
+    if (next.date < start) meta.push('Vor Semesterbeginn');
+    if (next.date > end) meta.push('Nachschreibezeitraum');
     main.append(element('b', '', titleOf(a)), element('span', '', meta.join(' · ')));
-    const remaining = countdown(a, now);
+    const remaining = countdown(next, now);
     const timer = element('b', 'appointment-remaining mono', a.done ? 'Erledigt' : remaining.label);
     if (!a.done) {
-      timers.set(a, timer);
-      timer.dataset.urgency = remaining.past
+      timers.set(next, timer);
+      row.dataset.urgency = timer.dataset.urgency = remaining.past
         ? 'past'
         : remaining.days <= 1
           ? 'soon'
@@ -121,6 +154,26 @@ export function connectSchedule(data: Data, store: Store, toast: (message: strin
     const arrow = element('span', 'appointment-arrow', '›');
     arrow.setAttribute('aria-hidden', 'true');
     button.append(date, main, timer, arrow, element('span', 'sr-only', 'Termin bearbeiten'));
+    if (a.altDate) {
+      const other = isAlternate ? a : { ...a, date: a.altDate, time: a.altTime ?? '' };
+      const secondary = element('span', 'appointment-secondary');
+      const label = element('b', '', isAlternate ? 'Haupttermin' : 'Alternative');
+      const value = element(
+        'time',
+        '',
+        formatDate(other.date) + (other.time ? ' · ' + other.time + ' Uhr' : ''),
+      );
+      value.dateTime = other.date + (other.time ? 'T' + other.time : '');
+      secondary.append(label, value);
+      if (!a.done) {
+        const otherRemaining = countdown(other, now);
+        const clock = element('span', 'mono', otherRemaining.label);
+        if (otherRemaining.past) clock.dataset.urgency = 'past';
+        timers.set(other, clock);
+        secondary.append(clock);
+      }
+      button.append(secondary);
+    }
     button.addEventListener('click', () => edit(a));
     row.append(check, button);
     rows.set(a.id, row);
@@ -132,11 +185,15 @@ export function connectSchedule(data: Data, store: Store, toast: (message: strin
     const { semester, appointments } = store.get().schedule;
     renderedDay = localDate(now);
     const open = appointments.filter((a) => !a.done);
-    const upcoming = open.filter((a) => !countdown(a, now).past);
+    const occurrences = open.map((appointment) => ({
+      appointment,
+      next: nextOccurrence(appointment, now),
+    }));
+    const upcoming = occurrences.filter(({ next }) => !countdown(next, now).past);
     badge.textContent = upcoming.length ? String(upcoming.length) : '';
     badge.title = countLabel(upcoming.length) + ' anstehend';
     if (panel.hidden) return;
-    upcoming.sort(compareAppointments);
+    upcoming.sort((a, b) => compareAppointments(a.next, b.next));
     const dates = formatDate(semester.start) + ' – ' + formatDate(semester.end);
     range.replaceChildren(dates, element('span', '', 'Bearbeiten'));
     range.setAttribute('aria-label', 'Semester bearbeiten, ' + dates);
@@ -149,30 +206,30 @@ export function connectSchedule(data: Data, store: Store, toast: (message: strin
         focusRow,
       ),
     );
-    const past = open
-      .filter((a) => countdown(a, now).past)
-      .sort(compareAppointments)
+    const past = occurrences
+      .filter(({ next }) => countdown(next, now).past)
+      .sort((a, b) => compareAppointments(a.next, b.next))
       .reverse();
     const completed = appointments
       .filter((a) => a.done)
       .sort(compareAppointments)
-      .reverse();
+      .reverse()
+      .map((appointment) => ({ appointment, next: appointment }));
     rows.clear();
     timers.clear();
-    function list(items: Appointment[]) {
+    function list(items: typeof occurrences) {
       const ul = element('ul', 'appointment-list');
-      ul.append(...items.map((a) => createRow(a, now)));
+      ul.append(...items.map(({ appointment, next }) => createRow(appointment, next, now)));
       return ul;
     }
-    function archive(id: string, label: string, items: Appointment[]) {
+    function archive(id: string, label: string, items: typeof occurrences) {
       const details = element('details', 'appointment-archive');
       details.id = id;
       details.open = !!agenda.querySelector<HTMLDetailsElement>('#' + id)?.open;
       details.append(element('summary', 'mono', label + ' (' + items.length + ')'), list(items));
       return details;
     }
-    const heading = element('h2', 'agenda-heading mono', 'Anstehend');
-    heading.append(element('span', '', countLabel(upcoming.length)));
+    get('#agendaCount').textContent = countLabel(upcoming.length);
     const empty = element('div', 'agenda-empty');
     empty.append(
       element('b', '', appointments.length ? 'Keine anstehenden Termine' : 'Noch keine Termine'),
@@ -183,7 +240,6 @@ export function connectSchedule(data: Data, store: Store, toast: (message: strin
       ),
     );
     agenda.replaceChildren(
-      heading,
       upcoming.length ? list(upcoming) : empty,
       ...(past.length ? [archive('past', 'Vergangen', past)] : []),
       ...(completed.length ? [archive('completed', 'Erledigt', completed)] : []),
@@ -201,7 +257,27 @@ export function connectSchedule(data: Data, store: Store, toast: (message: strin
     document.title = (showSchedule ? 'Termine · ' : '') + data.meta.title;
     render(new Date());
   }
-  window.addEventListener('hashchange', navigate);
+  window.addEventListener('hashchange', () => {
+    const forward = location.hash === '#termine';
+    const root = document.documentElement;
+    if (forward === !panel.hidden || root.dataset.motion === 'off' || document.hidden) {
+      navigate();
+      return;
+    }
+    root.dataset.direction = forward ? 'forward' : 'back';
+    if (document.startViewTransition) {
+      document.startViewTransition(navigate);
+    } else {
+      navigate();
+      (forward ? panel : dashboard).animate(
+        [
+          { opacity: 0, transform: 'translateX(' + (forward ? 18 : -18) + 'px)' },
+          { opacity: 1, transform: 'none' },
+        ],
+        { duration: 260, easing: 'ease-out' },
+      );
+    }
+  });
   store.subscribe((state, previous) => {
     if (state.schedule !== previous.schedule) render(new Date());
   });

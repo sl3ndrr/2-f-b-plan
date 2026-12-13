@@ -1,6 +1,8 @@
 .semester-timeline {
   min-width: 0;
   --timeline-today: var(--th);
+  --timeline-extension: var(--opt);
+  --timeline-alternative: var(--bw);
 }
 
 .semester-timeline__status {
@@ -12,6 +14,40 @@
   color: var(--mut);
   font-size: 0.8125rem;
   font-weight: 600;
+}
+
+.semester-timeline__legend,
+.semester-timeline__symbols {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  font-size: 0.8125rem;
+}
+.semester-timeline__legend {
+  margin-block-start: 0.375rem;
+}
+.semester-timeline__symbols {
+  color: var(--ac);
+  font-weight: 600;
+}
+.semester-timeline__symbols span + span {
+  color: var(--timeline-alternative);
+}
+.semester-timeline__extension-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.45rem;
+  padding-inline-start: 0.45rem;
+  border-inline-start: 0.1875rem solid var(--timeline-extension);
+  color: var(--mut);
+  font-size: 0.8125rem;
+}
+
+.semester-timeline__extension-label strong {
+  color: var(--timeline-extension);
 }
 
 .semester-timeline__plot {
@@ -37,11 +73,31 @@
 
 .semester-timeline__track {
   position: relative;
+  isolation: isolate;
   grid-row: 3;
   min-width: 0;
   height: 100%;
   border-radius: 10rem;
   background: var(--bd);
+}
+
+.semester-timeline__extension {
+  position: absolute;
+  z-index: -1;
+  grid-area: 1 / 1 / 5 / 2;
+  inset: 1px -0.875rem 1px var(--semester-end);
+  border-inline-start: 1px dashed var(--timeline-extension);
+  border-radius: 0 0.7rem 0.7rem 0;
+  background: color-mix(in srgb, var(--timeline-extension) 12%, transparent);
+  pointer-events: none;
+}
+
+.semester-timeline__extension ~ .semester-timeline__track::after {
+  position: absolute;
+  inset: 0 0 0 var(--semester-end);
+  border-radius: 0 10rem 10rem 0;
+  background: var(--timeline-extension);
+  content: '';
 }
 
 .semester-timeline__track::before {
@@ -55,6 +111,7 @@
 
 .semester-timeline__tick {
   position: absolute;
+  z-index: 1;
   top: 50%;
   left: var(--position);
   width: 0.1875rem;
@@ -62,6 +119,11 @@
   border-radius: 1rem;
   background: var(--tx);
   transform: translate(-50%, -50%);
+}
+
+.semester-timeline__tick[data-kind='alternative'],
+.semester-timeline__tick[data-kind='mixed'] {
+  background: var(--timeline-alternative);
 }
 
 .semester-timeline__today-line,
@@ -72,7 +134,7 @@
 
 .semester-timeline__today-line {
   z-index: 1;
-  inset: 1.35rem auto 1.625rem var(--progress);
+  inset: 1.35rem auto 1.625rem var(--today);
   width: 0.125rem;
   border-radius: 2rem;
   background: var(--timeline-today);
@@ -83,7 +145,7 @@
 .semester-timeline__today {
   z-index: 2;
   top: 0.35rem;
-  left: clamp(1.6rem, var(--progress), 100% - 1.6rem);
+  left: clamp(1.6rem, var(--today), 100% - 1.6rem);
   padding: 0.05rem 0.4rem;
   border-radius: 1rem;
   background: var(--timeline-today);
@@ -128,6 +190,7 @@
 }
 
 .semester-timeline__marker {
+  --marker-color: var(--ac);
   position: absolute;
   top: 50%;
   left: var(--position);
@@ -137,9 +200,9 @@
   height: 1.625rem;
   padding: 0;
   place-items: center;
-  border-color: var(--ac);
+  border-color: var(--marker-color);
   border-radius: 1rem;
-  color: var(--ac);
+  color: var(--marker-color);
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.6875rem;
   font-weight: 700;
@@ -151,9 +214,15 @@
   font-size: 1.125rem;
 }
 
+.semester-timeline__marker[data-kind='alternative'],
+.semester-timeline__marker[data-kind='mixed'] {
+  --marker-color: var(--timeline-alternative);
+  border-style: dashed;
+}
+
 .semester-timeline__marker[aria-expanded='true'],
 .semester-timeline__marker:hover {
-  background: var(--ac);
+  background: var(--marker-color);
   color: var(--card);
 }
 
@@ -193,4 +262,8 @@
 .semester-timeline__choice:hover {
   border-color: var(--ac);
   color: var(--ac);
+}
+
+.semester-timeline__choice[data-kind='alternative'] {
+  border-inline-start: 0.1875rem solid var(--timeline-alternative);
 }

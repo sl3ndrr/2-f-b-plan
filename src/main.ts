@@ -64,7 +64,7 @@ const list = createModuleList(
   store.clearGroup,
 );
 const toolbar = connectToolbar(data, store, toast, celebrate);
-connectSchedule(data, store, toast);
+connectSchedule(data, store, toast, storage);
 
 get('footer').append(data.meta.source, element('br'), data.meta.planNote);
 

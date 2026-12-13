@@ -7,9 +7,11 @@ import {
   decodeSchedule,
   defaultSemester,
   localDate,
+  nextOccurrence,
   validSemester,
   type Appointment,
 } from '../../src/domain/schedule';
+import { exportBackup, importBackup } from '../../src/state/backup';
 import { loadSchedule, saveSchedule } from '../../src/state/schedule';
 
 const knownIds = new Set(['p1301']);
@@ -89,6 +91,41 @@ test('Sortierung setzt Termine ohne Uhrzeit ans Ende ihres Tages', () => {
   ]);
 });
 
+test('Nächster Termin wechselt nach dem früheren Zeitpunkt und behält zuletzt den jüngeren', () => {
+  const timed = { ...appointment, time: '10:00', altDate: '2026-04-02', altTime: '15:30' };
+  const alternate = { ...timed, date: timed.altDate, time: timed.altTime };
+  assert.equal(nextOccurrence(timed, new Date(2026, 3, 1, 10)), timed);
+  assert.deepEqual(nextOccurrence(timed, new Date(2026, 3, 1, 10, 0, 1)), alternate);
+  assert.deepEqual(nextOccurrence(timed, new Date(2026, 3, 3)), alternate);
+
+  const reversed = {
+    ...timed,
+    date: timed.altDate,
+    time: timed.altTime,
+    altDate: timed.date,
+    altTime: timed.time,
+  };
+  assert.deepEqual(nextOccurrence(reversed, new Date(2026, 3, 1)), {
+    ...reversed,
+    date: timed.date,
+    time: timed.time,
+  });
+  assert.equal(nextOccurrence(reversed, new Date(2026, 3, 1, 10, 0, 1)), reversed);
+  assert.equal(nextOccurrence(reversed, new Date(2026, 3, 3)), reversed);
+  assert.equal(nextOccurrence(appointment, new Date(2026, 3, 3)), appointment);
+});
+
+test('Alternativdatum ohne Uhrzeit bleibt bis zum Tageswechsel aktuell', () => {
+  const timed = { ...appointment, date: '2026-04-02', time: '00:00', altDate: '2026-04-01' };
+  const alternate = { ...timed, date: '2026-04-01', time: '' };
+  assert.deepEqual(nextOccurrence(timed, new Date(2026, 3, 1, 23, 59, 59, 999)), alternate);
+  assert.equal(nextOccurrence(timed, new Date(2026, 3, 2)), timed);
+
+  const sameDay = { ...timed, date: '2026-04-01', time: '09:00' };
+  assert.equal(nextOccurrence(sameDay, new Date(2026, 3, 1, 8)), sameDay);
+  assert.deepEqual(nextOccurrence(sameDay, new Date(2026, 3, 1, 10)), { ...sameDay, time: '' });
+});
+
 test('Dekodierung prüft Datum, Endgrenze, Termindaten und Modulbezug', () => {
   const free = { ...appointment, id: 'a2', moduleId: null, kind: 'Termin', title: 'Beratung' };
   const schedule = { semester, appointments: [appointment, free] };
@@ -109,6 +146,12 @@ test('Dekodierung prüft Datum, Endgrenze, Termindaten und Modulbezug', () => {
     { date: '2026-04-31' },
     { time: '24:00' },
     { time: '12:00\n' },
+    { altDate: '2026-04-31' },
+    { altDate: '2026-04-03', altTime: '24:00' },
+    { altDate: '', altTime: '13:00' },
+    { altTime: '13:00' },
+    { altDate: null },
+    { altTime: null },
     { kind: 'Fremder Typ' },
     { done: 1 },
   ]) {
@@ -123,6 +166,22 @@ test('Dekodierung prüft Datum, Endgrenze, Termindaten und Modulbezug', () => {
   );
 });
 
+test('Terminsicherungen erhalten alle unterstützten Formate für das Alternativdatum', () => {
+  const appointments = [
+    appointment,
+    { ...appointment, id: 'a2', altDate: '2026-04-04', altTime: '15:00' },
+    { ...appointment, id: 'a3', altDate: '2026-04-04' },
+    { ...appointment, id: 'a4', altDate: '2026-04-04', altTime: '' },
+    { ...appointment, id: 'a5', altDate: '', altTime: '' },
+  ];
+  const schedule = { semester, appointments };
+  assert.deepEqual(importBackup(exportBackup(knownIds, schedule), knownIds), {
+    done: knownIds,
+    unknown: 0,
+    schedule,
+  });
+});
+
 test('Lokaler Speicher ist isoliert und rettet gültige Termine', () => {
   const entries = new Map([['zfb2_done_v2', '["p1301"]']]);
   const storage = () =>
@@ -135,6 +194,13 @@ test('Lokaler Speicher ist isoliert und rettet gültige Termine', () => {
   assert.equal(saveSchedule(storage, schedule), true);
   assert.deepEqual(loadSchedule(storage, knownIds, now), schedule);
   assert.equal(entries.get('zfb2_done_v2'), '["p1301"]');
+
+  const withAlternate = {
+    semester,
+    appointments: [{ ...appointment, altDate: '2026-04-09', altTime: '16:20' }],
+  };
+  assert.equal(saveSchedule(storage, withAlternate), true);
+  assert.deepEqual(loadSchedule(storage, knownIds, now), withAlternate);
 
   const lostModule = { ...appointment, id: 'a2', moduleId: 'obsolete', title: 'Beratung' };
   entries.set(
