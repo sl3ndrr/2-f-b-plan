@@ -47,7 +47,7 @@ Animationen laufen mit normaler Geschwindigkeit. Bei systemweit reduzierter Bewe
 ```sh
 npm run build
 npm run build:single
-npx playwright install chromium
+npx playwright install --only-shell chromium
 npm run screenshots
 ```
 

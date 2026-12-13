@@ -24,7 +24,8 @@ jobs:
         with:
           name: 2-f-b-plan-offline
           path: dist-single/index.html
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps --only-shell chromium
+        timeout-minutes: 5
       - run: npm run screenshots
       - uses: actions/upload-artifact@v7
         with:
