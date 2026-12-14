@@ -23,10 +23,11 @@ export function formatProgressReport(data: Data, selection: Selection, status: P
     }
   }
 
-  const open = data.modules.filter(
-    ({ id, group }) =>
-      data.plan.includes(id) && (group === 'pf' || group === 'sp') && !selection.done.has(id),
-  );
+  const open = status.mandatory;
+  for (const choice of status.choices) {
+    if (choice.conflict) lines.push('', choice.name + ' · Mehrfachwahl prüfen');
+    else if (!choice.fulfilled) lines.push('', choice.name + ' · Auswahl offen');
+  }
   lines.push('', 'Offene Pflichtmodule des Plans');
   lines.push(
     ...(open.length ? open.map(({ code, title }) => `  • ${code} · ${title}`) : ['  Keine']),

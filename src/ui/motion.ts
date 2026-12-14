@@ -1,6 +1,18 @@
 // Manages reduced motion and ambient animation flags for the hero and terminal cursor.
 const cursorIdleAfter = 10_000;
 
+// Keep transitions local. Avoid taking another full-page snapshot while tabs are changing.
+export function reveal(node: HTMLElement) {
+  if (document.documentElement.dataset.motion === 'off' || document.hidden) return;
+  node.animate(
+    [
+      { opacity: 0.42, translate: '0 .32rem' },
+      { opacity: 1, translate: '0 0' },
+    ],
+    { duration: 210, easing: 'cubic-bezier(.2,.8,.25,1)' },
+  );
+}
+
 export function connectMotion(hero: HTMLElement) {
   const root = document.documentElement;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');

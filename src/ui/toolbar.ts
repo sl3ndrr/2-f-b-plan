@@ -2,6 +2,7 @@
 import { progress } from '../domain/progress';
 import type { Data, Mode, Status } from '../domain/types';
 import type { State, Store } from '../state/store';
+import { confirmAction } from './confirm';
 import { get } from './dom';
 import { formatProgressReport } from './progressReport';
 
@@ -16,8 +17,20 @@ export function connectToolbar(
   for (const button of modes) {
     button.addEventListener('click', () => {
       const mode = button.dataset.mode as Mode;
+      if (mode === store.get().mode) return;
       store.setMode(mode);
-      toast(mode === 'plan' ? 'Vincents Plan: Auswahl festgelegt' : 'Alle Optionen freigeschaltet');
+      const { outside } = progress(data, store.get());
+      toast(
+        !get('#schedule').hidden
+          ? mode === 'all'
+            ? 'Terminformular · alle offenen Module'
+            : 'Terminformular · offene Planmodule'
+          : mode === 'all'
+            ? 'Alle Optionen sichtbar'
+            : outside
+              ? `Vincents Plan · ${outside} C außerhalb des Plans`
+              : 'Vincents Plan sichtbar',
+      );
     });
   }
   for (const button of statuses) {
@@ -28,50 +41,70 @@ export function connectToolbar(
   const query = get<HTMLInputElement>('#q');
   query.addEventListener('input', () => store.setFilter({ query: query.value }));
 
-  get('#bDemo').addEventListener('click', () => {
-    store.fillPlan();
-    const { total } = progress(data, store.get());
-    toast(`Plan komplett abgehakt: ${total.required} C`);
-    celebrate();
-  });
-
-  const reset = get('#bReset');
   const tools = get<HTMLDetailsElement>('#tools');
   const summary = get('#tools summary');
+  function closeTools() {
+    tools.open = false;
+    summary.focus();
+  }
+
   document.addEventListener('click', (event) => {
     if (!tools.open || !(event.target instanceof Element)) return;
     if (!tools.contains(event.target)) tools.open = false;
-    else if (event.target.closest('button') && (event.target !== reset || !armed)) {
-      tools.open = false;
-      summary.focus();
-    }
+    else if (event.target.closest('button')) closeTools();
   });
   tools.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') {
+    if (event.key === 'Escape') closeTools();
+  });
+  tools.addEventListener('focusout', (event) => {
+    if (event.relatedTarget instanceof Node && !tools.contains(event.relatedTarget))
       tools.open = false;
-      summary.focus();
-    }
   });
-  tools.addEventListener('toggle', () => {
-    if (!tools.open) disarm();
+  window.addEventListener('hashchange', () => {
+    tools.open = false;
   });
-  let armed = false;
-  let resetTimeout: number;
-  function disarm() {
-    window.clearTimeout(resetTimeout);
-    armed = false;
-    reset.textContent = 'Zurücksetzen';
-  }
-  reset.addEventListener('click', () => {
-    if (!armed) {
-      armed = true;
-      reset.textContent = 'Alle Haken löschen?';
-      resetTimeout = window.setTimeout(disarm, 3000);
+
+  get('#bDemo').addEventListener('click', async () => {
+    closeTools();
+    const { done } = store.get();
+    const outside = [...done].filter((id) => !data.plan.includes(id)).length;
+    if (!outside && done.size === data.plan.length) {
+      toast('Keine Änderung');
       return;
     }
-    disarm();
+    const message = outside
+      ? outside === 1
+        ? '1 Haken außerhalb des Plans wird entfernt.'
+        : `${outside} Haken außerhalb des Plans werden entfernt.`
+      : 'Die vorhandenen Planhaken bleiben gesetzt.';
+    if (!(await confirmAction(`${data.plan.length} Planmodule abhaken?`, message, 'Plan abhaken')))
+      return;
+    const alreadyComplete = progress(data, store.get()).complete;
+    store.fillPlan();
+    toast(store.get().doneSaved ? 'Plan komplett abgehakt' : 'Plan nur für diese Sitzung abgehakt');
+    if (!alreadyComplete && progress(data, store.get()).complete) celebrate();
+  });
+
+  get('#bReset').addEventListener('click', async () => {
+    closeTools();
+    if (!store.get().done.size) {
+      toast('Keine Änderung');
+      return;
+    }
+    if (
+      !(await confirmAction(
+        'Alle Modulhaken löschen?',
+        'Termine, Semester und Ansicht bleiben.',
+        'Modulhaken löschen',
+      ))
+    )
+      return;
     store.reset();
-    toast('rm -rf: alle Haken entfernt');
+    toast(
+      store.get().doneSaved
+        ? 'Alle Modulhaken entfernt'
+        : 'Modulhaken nur für diese Sitzung entfernt',
+    );
   });
 
   get('#bCopy').addEventListener('click', async () => {
@@ -86,6 +119,7 @@ export function connectToolbar(
   });
 
   return (state: State) => {
+    if (query.value !== state.filter.query) query.value = state.filter.query;
     for (const button of [...modes, ...statuses]) {
       const active =
         button.dataset.mode === state.mode || button.dataset.st === state.filter.status;

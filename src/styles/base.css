@@ -1,3 +1,8 @@
+@media screen {
+  html {
+    scrollbar-gutter: stable;
+  }
+}
 html {
   scroll-padding-top: env(safe-area-inset-top, 0rem);
 }
@@ -39,6 +44,7 @@ h1,
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
 }
 h1 {
+  overflow-wrap: anywhere;
   margin: 0.25rem 0 0;
   font-size: clamp(1.625rem, 5vw, 2.5rem);
   font-weight: 800;

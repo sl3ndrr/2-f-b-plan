@@ -6,9 +6,12 @@ import { chromium, type Page } from 'playwright';
 import { preview } from 'vite';
 import { checkContrast, checkInteractions } from './browser-checks.ts';
 import { checkSchedule } from './schedule-checks.ts';
+import { checkUx } from './ux-checks.ts';
+import { checkAppearance } from './appearance-checks.ts';
 
 const viewports = [
   [390, 844],
+  [768, 1024],
   [1280, 800],
   [1920, 1080],
   [2560, 1440],
@@ -48,6 +51,21 @@ async function checkLayout(page: Page, width: number) {
     };
   });
   assert.ok(dimensions.body <= width, `Horizontaler Überlauf bei ${width}px: ${dimensions.body}px`);
+  assert.deepEqual(
+    await page.locator('.t').evaluateAll((tiles) =>
+      tiles
+        .filter((tile) => {
+          const box = tile.getBoundingClientRect();
+          return [...tile.querySelectorAll('.th2 em,.th2 b,.tn span')].some((item) => {
+            const bounds = item.getBoundingClientRect();
+            return bounds.width && (bounds.left < box.left || bounds.right > box.right);
+          });
+        })
+        .map((tile) => tile.textContent),
+    ),
+    [],
+    'Kachelinhalte bei ' + width + 'px',
+  );
   if (width < 1440) {
     assert.ok(dimensions.physics.top > dimensions.summary.top);
   } else {
@@ -96,16 +114,21 @@ try {
 
     await checkInteractions(browser, url);
     await checkSchedule(browser, url, output);
+    await checkUx(browser, url);
+    await checkAppearance(browser, url);
 
     const offline = await browser.newContext({ offline: true, reducedMotion: 'reduce' });
     const page = await offline.newPage();
     await page.goto(pathToFileURL(resolve('dist-single/index.html')).href);
     await page.locator('#tools summary').click();
     await page.getByRole('button', { name: 'Plan abhaken' }).click();
+    await page.locator('#confirmAction').click();
     await page.locator('.big').getByText('180', { exact: true }).waitFor();
     await page.locator('#scheduleLink').click();
     await page.locator('#addAppointment').click();
-    assert.equal(await page.getByRole('combobox', { name: 'Modul' }).locator('option').count(), 1);
+    await page.locator('#module-select').click();
+    assert.equal(await page.locator('.picker-row').count(), 0);
+    await page.locator('.picker-none').click();
     await page.getByLabel('Titel', { exact: true }).fill('Beratung');
     await page.getByRole('button', { name: 'Speichern' }).click();
     await page.reload();

@@ -251,18 +251,20 @@ export function createTimeline(
       const alternatives =
         alternativeCount === 1 ? '1 Alternative' : `${alternativeCount} Alternativen`;
       const label = alternativeCount
-        ? `${group.length} Termine, davon ${alternatives}`
-        : `${group.length} Termine`;
+        ? `${group.length} Zeitpunkte, davon ${alternatives}`
+        : `${group.length} Zeitpunkte`;
       const marker = button(
         'semester-timeline__marker',
         group.length === 1 ? (first.alternative ? '◆' : '•') : String(group.length),
       );
       if (group.length > 99) marker.textContent = '99+';
       marker.style.setProperty('--position', `${position * 100}%`);
-      marker.title =
-        group.length === 1
-          ? describeAppointment(first)
-          : `${label} · ${dateFormat.format(new Date(first.date))} – ${dateFormat.format(new Date(group[group.length - 1].date))}`;
+      const last = group[group.length - 1];
+      const range =
+        first.date === last.date
+          ? dateFormat.format(new Date(first.date))
+          : `${dateFormat.format(new Date(first.date))} – ${dateFormat.format(new Date(last.date))}`;
+      marker.title = group.length === 1 ? describeAppointment(first) : `${label} · ${range}`;
       marker.setAttribute('aria-label', marker.title);
       marker.dataset.count = group.length === 1 ? 'single' : 'multiple';
       marker.dataset.kind =
@@ -280,6 +282,9 @@ export function createTimeline(
         } else if (!wasExpanded) {
           expanded = marker;
           marker.setAttribute('aria-expanded', 'true');
+          details.append(
+            element('p', 'semester-timeline__range', range + ' · ' + group.length + ' Zeitpunkte'),
+          );
           const list = element('ul', 'semester-timeline__choices');
           for (const appointment of group) {
             const item = element('li');

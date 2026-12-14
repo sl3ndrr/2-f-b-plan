@@ -1,4 +1,3 @@
-import { activeModules } from '../domain/rules';
 import {
   compareAppointments,
   countdown,
@@ -12,6 +11,7 @@ import type { Store } from '../state/store';
 import { element, get } from './dom';
 import { editAppointment, editSemester } from './scheduleDialogs';
 import { createTimeline } from './timeline';
+import { reveal } from './motion';
 
 const dateFormat = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeZone: 'UTC' });
 const weekday = new Intl.DateTimeFormat('de-DE', { weekday: 'short', timeZone: 'UTC' });
@@ -33,6 +33,7 @@ export function connectSchedule(
   const badge = get('#upcomingCount');
   const modules = new Map(data.modules.map((m) => [m.id, m]));
   const rows = new Map<string, HTMLElement>();
+  let undatedOpen: boolean | undefined;
   const timers = new Map<Appointment, HTMLElement>();
   const titleOf = (a: Appointment) => a.title || modules.get(a.moduleId ?? '')?.title || a.kind;
   const layoutButtons = get('#agendaLayout').querySelectorAll('button');
@@ -50,6 +51,7 @@ export function connectSchedule(
       const layout = button.dataset.layout === 'tiles' ? 'tiles' : 'list';
       if (layout === agenda.dataset.layout) return;
       applyLayout(layout);
+      reveal(agenda);
       saveLayout(storage, layout);
     });
   }
@@ -60,13 +62,10 @@ export function connectSchedule(
   }
 
   function edit(current: Appointment | null) {
-    const { mode, done } = store.get();
-    const available = activeModules(data, mode).filter((m) => !done.has(m.id));
-    const original = modules.get(current?.moduleId ?? '');
-    if (original && !available.includes(original)) available.unshift(original);
     editAppointment(
       current,
-      available,
+      data,
+      store.get(),
       (appointment) => {
         const others = store.get().schedule.appointments.filter((a) => a.id !== appointment.id);
         setAppointments([...others, appointment], 'Termin gespeichert');
@@ -93,6 +92,7 @@ export function connectSchedule(
   function focusRow(id: string) {
     const row = rows.get(id);
     if (!row) return;
+    if (!row.offsetHeight && row.closest('#undated[data-collapsed]')) get('#undatedToggle').click();
     const group = row.closest('details');
     if (group) group.open = true;
     row.querySelector('button')?.focus({ preventScroll: true });
@@ -100,27 +100,56 @@ export function connectSchedule(
   }
 
   function createCheck(a: Appointment) {
+    const label = element('label', 'appointment-check');
     const check = element('input');
     check.type = 'checkbox';
     check.checked = a.done;
-    check.setAttribute('aria-label', titleOf(a) + ' erledigt');
-    check.title = a.done ? 'Termin wieder öffnen' : 'Termin als erledigt markieren';
+    const what = a.altDate ? 'Beide Zeitpunkte' : 'Termin';
+    check.title = what + (a.done ? ' wieder öffnen' : ' als erledigt markieren');
+    const date = a.date || a.altDate;
+    check.setAttribute(
+      'aria-label',
+      [titleOf(a), date ? formatDate(date) : 'Datum offen', check.title].join(' · '),
+    );
     check.addEventListener('change', () => {
+      const row = rows.get(a.id)!;
+      const list = row.parentElement!;
+      const visible = Array.from(list.children).filter((el) => el.getClientRects().length);
+      const index = visible.indexOf(row);
+      const neighbor = visible[index + 1] ?? visible[index - 1];
+      const neighborId = neighbor?.getAttribute('data-entry');
+      const archive = row.closest('details')?.id;
+      const top = row.getBoundingClientRect().top;
       const next = store
         .get()
         .schedule.appointments.map((item) =>
           item.id === a.id ? { ...item, done: check.checked } : item,
         );
-      setAppointments(next, check.checked ? 'Termin erledigt' : 'Termin wieder offen');
-      const target = rows.get(a.id);
-      if (target && !target.closest('details:not([open])')) target.querySelector('input')?.focus();
-      else target?.closest('details')?.querySelector('summary')?.focus();
+      const action = check.checked ? 'Termin erledigt' : 'Termin wieder offen';
+      setAppointments(next, action + (a.altDate ? ' · inklusive Alternative' : ''));
+      const adjacent = neighborId && rows.get(neighborId);
+      const target = adjacent && adjacent.offsetHeight ? adjacent : null;
+      const focus =
+        target?.querySelector<HTMLElement>('input,button') ??
+        (archive ? agenda.querySelector<HTMLElement>('#' + archive + ' summary') : null) ??
+        get<HTMLElement>('#agendaHeading');
+      focus.focus({ preventScroll: true });
+      if (target && visible[index + 1] && top >= 0 && top < innerHeight) {
+        window.scrollBy(0, target.getBoundingClientRect().top - top);
+      }
+      if (
+        focus.getBoundingClientRect().top < 0 ||
+        focus.getBoundingClientRect().bottom > innerHeight
+      )
+        focus.scrollIntoView({ block: 'nearest' });
     });
-    return check;
+    label.append(check);
+    return label;
   }
 
   function createRow(a: Appointment, next: Appointment, now: Date) {
     const row = element('li', 'appointment');
+    row.dataset.entry = a.id;
     if (a.checkable !== false || a.done) row.append(createCheck(a));
     const button = element('button', 'appointment-edit');
     button.title = 'Termin bearbeiten';
@@ -198,7 +227,7 @@ export function connectSchedule(
   }
 
   let renderedDay = '';
-  function render(now: Date) {
+  function render(now: Date, restoreFocus = false) {
     const { semester, appointments } = store.get().schedule;
     renderedDay = localDate(now);
     const open = appointments.filter((a) => !a.done);
@@ -215,6 +244,23 @@ export function connectSchedule(
       ' anstehend' +
       (undated.length ? ' · ' + undated.length + ' ohne Datum' : '');
     if (panel.hidden) return;
+    // Keep urgent alternatives visible even if the group without main dates is collapsed.
+    const pinned = new Map<string, Appointment>();
+    for (const { appointment: a } of undated) {
+      if (!a.altDate) continue;
+      const alternative = { ...a, date: a.altDate, time: a.altTime ?? '' };
+      const remaining = countdown(alternative, now);
+      if (!remaining.past && remaining.days <= 1) pinned.set(a.id, alternative);
+    }
+    undated.sort((a, b) => {
+      const first = pinned.get(a.appointment.id);
+      const second = pinned.get(b.appointment.id);
+      if (first && second) return compareAppointments(first, second);
+      return Number(!!second) - Number(!!first);
+    });
+    const focused = restoreFocus ? document.activeElement : null;
+    const focusedId = focused?.closest<HTMLElement>('.appointment')?.dataset.entry;
+    const archiveId = focused?.closest('summary')?.parentElement?.id;
     upcoming.sort((a, b) => compareAppointments(a.next, b.next));
     const dates = formatDate(semester.start) + ' – ' + formatDate(semester.end);
     range.replaceChildren(dates, element('span', '', 'Bearbeiten'));
@@ -241,7 +287,11 @@ export function connectSchedule(
     timers.clear();
     function list(items: typeof occurrences) {
       const ul = element('ul', 'appointment-list');
-      ul.append(...items.map(({ appointment, next }) => createRow(appointment, next, now)));
+      for (const { appointment, next } of items) {
+        const row = createRow(appointment, next, now);
+        if (pinned.has(appointment.id)) row.classList.add('urgent-alternative');
+        ul.append(row);
+      }
       return ul;
     }
     function archive(id: string, label: string, items: typeof occurrences) {
@@ -252,6 +302,7 @@ export function connectSchedule(
       return details;
     }
     const firstHeading = get('#agendaHeading');
+    firstHeading.tabIndex = -1;
     const groups: HTMLElement[] = [];
     function addGroup(id: string, title: string, items: typeof occurrences) {
       const heading = groups.length ? element('h2', 'agenda-heading mono') : firstHeading;
@@ -263,6 +314,25 @@ export function connectSchedule(
       const entries = list(items);
       entries.id = id;
       entries.setAttribute('aria-labelledby', heading.id);
+      if (id === 'undated' && (upcoming.length || pinned.size) && pinned.size < items.length) {
+        const toggle = element('button', '', 'Datum offen');
+        toggle.id = 'undatedToggle';
+        toggle.setAttribute('aria-controls', id);
+        toggle.append(element('span', '', countLabel(items.length)));
+        heading.replaceChildren(toggle);
+        function setOpen(open: boolean) {
+          entries.toggleAttribute('data-collapsed', !open);
+          toggle.setAttribute('aria-expanded', String(open));
+        }
+        toggle.addEventListener('click', () => {
+          undatedOpen = entries.hasAttribute('data-collapsed');
+          setOpen(undatedOpen);
+          reveal(agenda);
+        });
+        const urgent =
+          pinned.size > 0 || (upcoming.length > 0 && countdown(upcoming[0].next, now).days <= 1);
+        setOpen(undatedOpen ?? !urgent);
+      }
       groups.push(entries);
     }
     if (undated.length) addGroup('undated', 'Datum offen', undated);
@@ -285,10 +355,25 @@ export function connectSchedule(
       ...(past.length ? [archive('past', 'Vergangen', past)] : []),
       ...(completed.length ? [archive('completed', 'Erledigt', completed)] : []),
     );
+    if (focusedId) {
+      const row = rows.get(focusedId);
+      const target = row?.offsetHeight
+        ? row.querySelector<HTMLElement>(focused instanceof HTMLInputElement ? 'input' : 'button')
+        : null;
+      (target ?? row?.closest('details')?.querySelector('summary') ?? firstHeading).focus({
+        preventScroll: true,
+      });
+    } else if (archiveId) {
+      agenda
+        .querySelector<HTMLElement>('#' + archiveId + ' summary')
+        ?.focus({ preventScroll: true });
+    } else if (focused?.id === 'undatedToggle')
+      document.getElementById('undatedToggle')?.focus({ preventScroll: true });
   }
 
   function navigate() {
     const showSchedule = location.hash === '#termine';
+    if (!showSchedule) undatedOpen = undefined;
     dashboard.hidden = showSchedule;
     panel.hidden = !showSchedule;
     for (const link of [get('#studyLink'), get('#scheduleLink')]) {
@@ -307,7 +392,10 @@ export function connectSchedule(
     }
     root.dataset.direction = forward ? 'forward' : 'back';
     if (document.startViewTransition) {
-      document.startViewTransition(navigate);
+      // Rapid Back/Forward can supersede an animation while its DOM update still succeeds.
+      document.startViewTransition(navigate).ready.catch((error: unknown) => {
+        if (!(error instanceof DOMException && error.name === 'AbortError')) throw error;
+      });
     } else {
       navigate();
       (forward ? panel : dashboard).animate(
@@ -330,12 +418,12 @@ export function connectSchedule(
     window.clearTimeout(timeout);
     if (document.hidden) return;
     const now = new Date();
-    if (panel.hidden || localDate(now) !== renderedDay) render(now);
+    if (panel.hidden || localDate(now) !== renderedDay) render(now, true);
     else
       for (const [a, timer] of timers) {
         const remaining = countdown(a, now);
         if (remaining.past !== (timer.dataset.urgency === 'past')) {
-          render(now);
+          render(now, true);
           break;
         }
         if (timer.textContent !== remaining.label) timer.textContent = remaining.label;
@@ -343,5 +431,14 @@ export function connectSchedule(
     timeout = window.setTimeout(refresh, 60010 - (Date.now() % 60000));
   }
   document.addEventListener('visibilitychange', refresh);
+  const printedAt = element('p', 'print-stamp');
+  range.after(printedAt);
+  window.addEventListener('beforeprint', () => {
+    const now = new Date();
+    printedAt.textContent =
+      'Stand ' +
+      new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' }).format(now) +
+      ' Uhr';
+  });
   refresh();
 }

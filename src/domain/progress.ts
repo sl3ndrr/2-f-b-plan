@@ -61,7 +61,34 @@ export function progress(data: Data, selection: Selection) {
       ),
     ]),
   );
-  return { categories, groups, total, completed };
+  // The credit balance and the outstanding requirements answer different questions.
+  const choices = data.groups
+    .filter((g) => g.exclusive)
+    .map((group) => {
+      const options = data.modules.filter((m) => m.group === group.id);
+      const saved = options.filter((m) => selection.done.has(m.id));
+      const active = options.filter((m) => selection.mode === 'all' || data.plan.includes(m.id));
+      return {
+        group: group.id,
+        name: group.labels.all.split(':')[0],
+        saved,
+        target: active[0]?.id,
+        conflict: saved.length > 1,
+        fulfilled: saved.length === 1 && active.includes(saved[0]),
+      };
+    });
+  const mandatory = data.modules.filter(
+    (m) =>
+      data.plan.includes(m.id) &&
+      (m.group === 'pf' || m.group === 'sp') &&
+      !selection.done.has(m.id),
+  );
+  const outside = data.modules
+    .filter((m) => !data.plan.includes(m.id) && selection.done.has(m.id))
+    .reduce((sum, m) => sum + Object.values(m.credits).reduce((a, c) => a + c, 0), 0);
+  const complete =
+    !total.remaining && !mandatory.length && choices.every((choice) => choice.fulfilled);
+  return { categories, groups, total, completed, choices, mandatory, complete, outside };
 }
 
 export type Progress = ReturnType<typeof progress>;

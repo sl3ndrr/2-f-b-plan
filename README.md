@@ -2,21 +2,37 @@
 
 Interaktiver Fortschrittstracker für den Göttinger Zwei-Fächer-Bachelor mit Lehramtsoption. Die Anwendung zeigt Vincents 180-C-Plan oder alle erfassten Moduloptionen. Modulhaken, Termine und Semestergrenzen werden lokal im Browser gespeichert.
 
+## Fortschritt prüfen und Module finden
+
+Beim Öffnen und Neuladen ist **Vincents Plan** ausgewählt. Ein Wechsel zu **Alle Optionen** bleibt beim Blättern zwischen Studienfortschritt und Terminen erhalten.
+
+Die Übersicht zählt pro Bereich höchstens die geforderten Credits. Sind 180 C erreicht, führen Hinweise auf offene Pflichtmodule oder ungeklärte Wahlgruppen direkt zur betroffenen Stelle. Erst wenn auch diese Anforderungen erfüllt sind, meldet die Übersicht **Checkliste erfüllt**.
+
+**Vincents Plan** weist separat auf Credits außerhalb des Plans hin. Wählst du ein Modul, das eine ausgeblendete Alternative ersetzen würde, zeigt ein Dialog beide Modulcodes. Mehrfachwahlen aus früheren Speicherständen bleiben erhalten, bis du die Auswahl korrigierst.
+
+Eine Fachkachel führt zur gefilterten Modulliste. **Alle Bereiche anzeigen** hebt den Fachfilter auf und lässt Suchbegriff und Statusfilter stehen. Auf kleineren Bildschirmen führt **Zur Modulliste** direkt zur Suche und den Filtern.
+
 ## Termine planen
 
 1. **Termine** öffnen und über **Bearbeiten** den Semesterbeginn und das Semesterende festlegen. Beim ersten Start ist Oktober bis März oder April bis September vorausgewählt.
-2. Unter **+ Neuer Termin** ein offenes Modul aus dem aktuellen Plan wählen. **Alle Optionen** erweitert die Auswahl. Ohne Modul ist ein eigener Titel erforderlich.
+2. Unter **+ Neuer Termin** das Feld **Modul** öffnen. Nach Titel, Code oder Stichwort suchen und bei Bedarf den Fachbereich eingrenzen. Mit den Pfeiltasten und der Eingabetaste lässt sich ein Treffer auswählen. **Alle Optionen** erweitert die Auswahl für diesen Termin, ohne die Planansicht zu ändern. Ohne Modul ist ein eigener Titel erforderlich.
 3. Die Art auswählen, etwa schriftliche oder mündliche Prüfung, Abgabe oder Präsentation. Datum und Uhrzeit eintragen, soweit bekannt. Für ein Modul sind mehrere Termine möglich.
 4. Bei Bedarf **Alternativtermin** aufklappen und ein zweites Datum mit eigener optionaler Uhrzeit eintragen. Beide Zeitpunkte gehören zu einem Eintrag. Wenn beide feststehen, bestimmt der nächste noch ausstehende Zeitpunkt die Sortierung und den großen Countdown.
 5. **Termin abhakbar** ist voreingestellt. Deaktiviere die Option für reine Informationstermine. Du kannst sie später beim Bearbeiten ändern. Einen erledigten Termin musst du dafür zuerst wieder öffnen.
 
-Fehlt das Hauptdatum, steht der Eintrag unter **Datum offen** über den anstehenden Terminen. Über **Datum eintragen** kannst du den Termin später festlegen. Danach erscheint er automatisch in der passenden zeitlichen Gruppe. Ein bekanntes Alternativdatum bleibt auch bei offenem Hauptdatum auf dem Zeitstrahl sichtbar.
+Fehlt das Hauptdatum, steht der Eintrag unter **Datum offen**. Steht heute oder morgen ein Termin an, öffnet sich die Ansicht mit eingeklappter Gruppe. Kurzfristige Alternativen bleiben auch bei offenem Hauptdatum sichtbar. Du kannst die Gruppe bis zum nächsten Ansichtswechsel auf- oder zuklappen. Über **Datum eintragen** legst du den Termin später fest.
 
 Der Countdown verwendet die lokale Zeit des Geräts. Ohne Uhrzeit zählt der Kalendertag bis Mitternacht. Über **Liste** und **Kacheln** wechselst du die Darstellung. Der Browser merkt sich die Auswahl.
 
 Der Zeitstrahl zeigt heute und alle noch nicht abgehakten Haupt- und Alternativtermine ab Semesterbeginn. Liegt ein Datum nach dem Semesterende, reicht der farblich abgesetzte **Nachschreibezeitraum** bis zum letzten solchen Datum. Der Semesterfortschritt bezieht sich weiterhin auf die eingestellten Grenzen. Ein Klick auf eine Markierung führt zum Eintrag oder öffnet eine Gruppe.
 
-Über die Terminzeile oder Kachel lässt sich der Eintrag bearbeiten oder löschen. Ein Haken verschiebt den ganzen Eintrag nach **Erledigt**. Der Studienfortschritt bleibt davon unabhängig. Vergangene Termine lassen sich unter **Vergangen** aufklappen.
+Über die Terminzeile oder Kachel lässt sich der Eintrag bearbeiten oder löschen. Ein Haken verschiebt Haupt- und Alternativtermin zusammen nach **Erledigt**. Der Fokus bleibt beim nächsten sichtbaren Eintrag, sofern vorhanden. Der Studienfortschritt bleibt davon unabhängig. Vergangene Termine lassen sich unter **Vergangen** aufklappen.
+
+## Farben und Animationen
+
+Über die Palette neben **Daten** kannst du eine der acht Akzentfarben ausprobieren oder eine eigene Farbe wählen. **Übernehmen** speichert sie im Browser. **Abbrechen** stellt die bisherige Farbe wieder her. Die Helligkeit passt sich dem Hell- und Dunkelmodus an.
+
+Mit dem letzten benötigten Haken startet die Abschlussfeier. Mit **Esc** oder **Zurück zum Plan** kannst du sie beenden und über **Noch einmal feiern** in der Übersicht erneut starten. Bei reduzierter Bewegung bestätigt eine kurze Meldung den Abschluss.
 
 ## Lokal starten
 
@@ -40,8 +56,6 @@ In den Repository-Einstellungen unter **Pages → Build and deployment → Sourc
 
 Module, Kategorien, Gruppen, Plan-Auswahl und Quellenhinweis liegen in `data/`. [Datenmodell](docs/data-model.md) und [Rezepte](docs/recipes.md) erläutern die Felder. Die [Architektur](docs/architecture.md) zeigt den Weg von den JSON-Dateien zur Anzeige. Bei fachlichen Unklarheiten siehe [offene Fragen](docs/open-questions.md).
 
-Animationen laufen mit normaler Geschwindigkeit. Bei systemweit reduzierter Bewegung sind sie deaktiviert.
-
 ## Browserprüfung und Screenshots
 
 ```sh
@@ -51,13 +65,15 @@ npx playwright install --only-shell chromium
 npm run screenshots
 ```
 
-Das Skript erzeugt je eine helle und dunkle Ansicht für 390×844, 1280×800, 1920×1080, 2560×1440, 3440×1440 und 3840×2160 sowie die Listen- und Kachelansichten des Terminplans mit Beispieldaten für Desktop und Mobilgeräte in `docs/screenshots/`. Es prüft außerdem horizontales Überlaufen, Spaltenpositionen, Terminfunktionen und den Start der Einzeldatei ohne Netz. Der CI-Lauf stellt die Screenshots als ZIP bereit.
+Das Skript erzeugt je eine helle und dunkle Ansicht für 390×844, 768×1024, 1280×800, 1920×1080, 2560×1440, 3440×1440 und 3840×2160 sowie die Listen- und Kachelansichten des Terminplans mit Beispieldaten für Desktop und Mobilgeräte in `docs/screenshots/`. Es prüft unter anderem die Tastaturbedienung, Konflikte bei der Modulwahl, Speicherfehler, eine Liste mit 80 Terminen und den Start der Einzeldatei ohne Netz. Der CI-Lauf stellt die Screenshots als ZIP bereit.
 
 ## Fortschritt sichern oder zurücksetzen
 
 Unter **Daten** lädt **Sichern** eine JSON-Datei mit Haken, Semester und Terminen herunter. **Laden** ersetzt diese Daten nach Bestätigung. Ältere Sicherungen ohne Terminplan ersetzen nur die Haken. Unbekannte Modul-IDs der Haken werden verworfen und gemeldet. **Fortschritt kopieren** übernimmt Gruppenstände und offene Pflichtmodule in die Zwischenablage. Die Druckansicht zeigt je nach Ansicht den Fortschrittsbericht oder die anstehenden Termine.
 
-**Zurücksetzen** löscht nach Bestätigung ausschließlich die Modulhaken. Semester, Termine, Modus und Theme bleiben gespeichert.
+Kann der Browser die Haken nicht speichern, bleibt in beiden Ansichten ein Hinweis sichtbar. Mit **Jetzt sichern** kannst du vor dem Schließen eine Sicherungsdatei herunterladen. Der Hinweis verschwindet, sobald der Browser die Haken wieder speichern konnte.
+
+**Plan abhaken** ersetzt nach Bestätigung die bisherige Auswahl durch alle Planmodule. **Zurücksetzen** löscht nach Bestätigung ausschließlich die Modulhaken. Semester, Termine, Modus und Theme bleiben gespeichert.
 
 ## Contributors
 

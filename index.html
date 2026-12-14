@@ -32,6 +32,33 @@
             </div>
           </details>
           <input type="file" id="backupFile" accept="application/json,.json" hidden />
+          <button
+            class="btn"
+            id="bAccent"
+            aria-label="Akzentfarbe ändern"
+            aria-haspopup="dialog"
+            title="Akzentfarbe ändern"
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <path
+                d="M12 2C6 2 2 6.4 2 12s4 10 10 10c2 0 2.7-1.6 1.8-3.1-1.4-2.2.1-4.1 2.7-4.1H18c2.6 0 4-1.5 4-4C22 5.9 17.4 2 12 2Z"
+              />
+              <g fill="currentColor" stroke="none">
+                <circle cx="7" cy="12.5" r="1.5" />
+                <circle cx="9" cy="8" r="1.5" />
+                <circle cx="14" cy="7" r="1.5" />
+                <circle cx="17.5" cy="10.5" r="1.5" />
+              </g>
+            </svg>
+          </button>
           <button class="btn" id="bTheme" aria-label="Dunkelmodus" title="Hell/Dunkel wechseln">
             <svg
               width="18"
@@ -58,10 +85,17 @@
           </div>
         </div>
       </header>
+      <p id="progressWarning" role="alert" hidden>
+        Haken nur in dieser Sitzung gespeichert. <button id="saveProgress">Jetzt sichern</button>
+      </p>
       <main>
         <div class="dashboard">
           <aside id="dyn" class="dashboard-summary" aria-label="Studienübersicht"></aside>
-          <section class="module-panel" aria-label="Modulliste">
+          <section class="module-panel" aria-label="Modulliste" id="modules" tabindex="-1">
+            <div class="scope" hidden>
+              <b id="scopeLabel"></b>
+              <button id="clearCategory">Alle Bereiche anzeigen</button>
+            </div>
             <div class="bar2">
               <input
                 id="q"
@@ -69,7 +103,7 @@
                 placeholder="grep: Modul, Code, Stichwort"
                 aria-label="Modul suchen"
               />
-              <div class="seg" id="seg">
+              <div class="seg" id="seg" role="group" aria-label="Modulstatus">
                 <button data-st="all">Alle</button><button data-st="open">Offen</button
                 ><button data-st="done">Absolviert</button>
               </div>
@@ -119,6 +153,72 @@
       <footer></footer>
     </div>
     <div id="toast" role="status"></div>
+    <template id="finale">
+      <dialog class="celebration" aria-labelledby="finale-title" aria-describedby="finale-detail">
+        <canvas aria-hidden="true"></canvas>
+        <div class="victory">
+          <div class="medal" aria-hidden="true">
+            <svg viewBox="0 0 300 230" fill="none">
+              <defs>
+                <linearGradient id="gold" x2=".28" y2="1">
+                  <stop stop-color="#df8b2a" />
+                  <stop offset=".24" stop-color="#fff5c3" />
+                  <stop offset=".55" stop-color="#ffc451" />
+                  <stop offset=".8" stop-color="#ffeb9d" />
+                  <stop offset="1" stop-color="#d47a15" />
+                </linearGradient>
+                <path id="leaf" d="M0 0Q-16 -12 -5 -33Q9 -16 0 0M3 -2Q3 -20 20 -24Q20 -8 3 -2" />
+                <g id="laurel" fill="url(#gold)">
+                  <path
+                    d="M163 220C68 211 26 132 66 66"
+                    fill="none"
+                    stroke="url(#gold)"
+                    stroke-width="3"
+                  />
+                  <use href="#leaf" transform="translate(52 109) rotate(6)" />
+                  <use href="#leaf" transform="translate(52 133) rotate(-17)" />
+                  <use href="#leaf" transform="translate(62 159) rotate(-34)" />
+                  <use href="#leaf" transform="translate(78 181) rotate(-50)" />
+                  <use href="#leaf" transform="translate(100 199) rotate(-61)" />
+                  <use href="#leaf" transform="translate(128 211) rotate(-75)" />
+                </g>
+              </defs>
+              <circle
+                cx="150"
+                cy="116"
+                r="79"
+                fill="#121d3b"
+                stroke="url(#gold)"
+                stroke-width="5"
+              />
+              <circle cx="150" cy="116" r="70" stroke="#ffd574" stroke-dasharray="2 5" />
+              <use href="#laurel" />
+              <use href="#laurel" transform="translate(300 0) scale(-1 1)" />
+              <g class="cap">
+                <path d="M109 117V144Q150 171 191 144V117L150 129Z" fill="url(#gold)" />
+                <path
+                  d="M81 101L150 71L219 101L150 131Z"
+                  fill="url(#gold)"
+                  stroke="#121d3b"
+                  stroke-width="4"
+                />
+                <path d="M150 101L200 117V142" stroke="#fff4b1" stroke-width="3" />
+                <circle cx="150" cy="101" r="5" fill="#fff9df" />
+                <path d="M200 135L195 155H205Z" fill="#fff4b1" />
+              </g>
+              <path
+                d="M150 0L155 12L168 17L155 22L150 35L145 22L132 17L145 12ZM83 41L86 49L94 52L86 55L83 63L80 55L72 52L80 49ZM217 41L220 49L228 52L220 55L217 63L214 55L206 52L214 49Z"
+                fill="url(#gold)"
+              />
+            </svg>
+          </div>
+          <div class="victory-score mono"><span></span> C</div>
+          <h2 id="finale-title">Du hast es geschafft!</h2>
+          <p id="finale-detail">Physik × Informatik · Alle Anforderungen erfüllt</p>
+          <button type="button" class="btn">Zurück zum Plan</button>
+        </div>
+      </dialog>
+    </template>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

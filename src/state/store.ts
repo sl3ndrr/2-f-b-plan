@@ -1,6 +1,6 @@
 import { clearGroup, selectExclusive, toggleModule } from '../domain/rules';
 import type { Data, Filter, Mode, Selection } from '../domain/types';
-import { loadSelection, saveSelection } from './storage';
+import { loadSelection, saveDone, saveMode } from './storage';
 import type { Schedule } from '../domain/schedule';
 import { loadSchedule, saveSchedule } from './schedule';
 
@@ -8,14 +8,15 @@ export interface State extends Selection {
   filter: Filter;
   schedule: Schedule;
   scheduleSaved: boolean;
+  doneSaved: boolean;
 }
 
 export function createStore(data: Data, storage: () => Storage) {
   const knownIds = new Set(data.modules.map(({ id }) => id));
   const { done, mode, unknown } = loadSelection(storage, knownIds);
-  if (unknown) saveSelection(storage, done, mode);
   let state: State = {
     done,
+    doneSaved: !unknown || saveDone(storage, done),
     mode,
     filter: { category: null, status: 'all', query: '' },
     schedule: loadSchedule(storage, knownIds, new Date()),
@@ -29,9 +30,8 @@ export function createStore(data: Data, storage: () => Storage) {
     if (previous.schedule !== state.schedule) {
       state.scheduleSaved = saveSchedule(storage, state.schedule);
     }
-    if (previous.done !== state.done || previous.mode !== state.mode) {
-      saveSelection(storage, state.done, state.mode);
-    }
+    if (previous.done !== state.done) state.doneSaved = saveDone(storage, state.done);
+    if (previous.mode !== state.mode) saveMode(storage, state.mode);
     for (const listener of listeners) listener(state, previous);
   }
 

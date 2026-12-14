@@ -1,6 +1,8 @@
+import { confirmAction } from './confirm';
 import { appointmentKinds, validSemester } from '../domain/schedule';
 import type { Appointment, Semester } from '../domain/schedule';
-import type { Module } from '../domain/types';
+import type { Data, Selection } from '../domain/types';
+import { modulePicker } from './modulePicker';
 import { element } from './dom';
 
 function createDialog(title: string, titleId: string) {
@@ -91,28 +93,6 @@ export function editSemester(current: Semester, onSave: (semester: Semester) => 
   showDialog(dialog);
 }
 
-function confirmDelete(onConfirm: () => void) {
-  const { dialog, heading } = createDialog('Termin löschen?', 'schedule-delete-title');
-  const content = element('div', 'schedule-dialog-form');
-  const message = element('p', 'schedule-dialog-message', 'Der Termin wird dauerhaft gelöscht.');
-  message.id = 'schedule-delete-message';
-  dialog.setAttribute('aria-describedby', message.id);
-
-  const actions = element('div', 'schedule-dialog-actions');
-  const cancel = button('Abbrechen');
-  cancel.autofocus = true;
-  cancel.addEventListener('click', () => dialog.close());
-  const remove = button('Termin löschen', 'schedule-dialog-destructive');
-  remove.addEventListener('click', () => {
-    dialog.close();
-    onConfirm();
-  });
-  actions.append(cancel, remove);
-  content.append(heading, message, actions);
-  dialog.append(content);
-  showDialog(dialog);
-}
-
 function option(label: string, value: string) {
   const node = element('option', '', label);
   node.value = value;
@@ -128,9 +108,22 @@ function alternativeFields(current: Appointment | null) {
   const remove = button('Alternativtermin entfernen', 'schedule-dialog-alternative-remove');
   section.open = Boolean(altDate.value);
   altTime.disabled = !altDate.value;
+  const hint = element(
+    'p',
+    'schedule-dialog-hint',
+    'Wähle zuerst ein Alternativdatum, um eine Uhrzeit einzugeben.',
+  );
+  altTime.setAttribute('aria-describedby', 'schedule-alternative-hint');
+  hint.id = 'schedule-alternative-hint';
+  function updateAlternative() {
+    hint.hidden = Boolean(altDate.value);
+    remove.hidden = !altDate.value && !altTime.value;
+  }
+  updateAlternative();
 
   altDate.addEventListener('input', () => {
     altTime.disabled = !altDate.value;
+    updateAlternative();
   });
   altDate.addEventListener('invalid', () => {
     section.open = true;
@@ -140,15 +133,17 @@ function alternativeFields(current: Appointment | null) {
     altTime.value = '';
     altTime.disabled = true;
     section.open = false;
+    updateAlternative();
     summary.focus();
   });
 
   content.append(
     dates(field('Alternativdatum', altDate), field('Alternative Uhrzeit (optional)', altTime)),
+    hint,
     remove,
   );
   section.append(summary, content);
-  return { section, altDate, altTime };
+  return { section, altDate, altTime, remove };
 }
 
 function checkableField(current: Appointment | null) {
@@ -177,21 +172,22 @@ function checkableField(current: Appointment | null) {
 
 export function editAppointment(
   current: Appointment | null,
-  modules: Module[],
+  data: Data,
+  selection: Selection,
   onSave: (appointment: Appointment) => void,
   onDelete: (id: string) => void,
 ): void {
   const { dialog, form, fields, actions } = formDialog(
     current ? 'Termin bearbeiten' : 'Termin hinzufügen',
   );
-  const moduleSelect = element('select');
-  moduleSelect.autofocus = current?.date !== '';
-  moduleSelect.append(
-    option('Ohne Modul', ''),
-    ...modules.map((module) => option(`${module.code} · ${module.title}`, module.id)),
+  const { wrapper: moduleGroup, control: moduleSelect } = modulePicker(
+    dialog,
+    form,
+    data,
+    selection,
+    current?.moduleId ?? null,
   );
-  moduleSelect.value = current?.moduleId ?? '';
-
+  moduleSelect.autofocus = current?.date !== '';
   const kind = element('select');
   kind.append(...appointmentKinds.map((value) => option(value, value)));
   kind.value = current?.kind ?? 'Termin';
@@ -216,8 +212,21 @@ export function editAppointment(
   dateFields.append(dates(field('Datum', date), field('Uhrzeit (optional)', time)), dateHint);
   const alternative = alternativeFields(current);
   const checkable = checkableField(current);
+  const scope = element(
+    'p',
+    'schedule-dialog-hint',
+    'Ein Haken erledigt Haupt- und Alternativtermin gemeinsam.',
+  );
+  function updateScope() {
+    scope.hidden = !checkable.control.checked || !alternative.altDate.value;
+  }
+  checkable.wrapper.append(scope);
+  checkable.control.addEventListener('change', updateScope);
+  alternative.altDate.addEventListener('input', updateScope);
+  alternative.remove.addEventListener('click', updateScope);
+  updateScope();
   fields.append(
-    field('Modul', moduleSelect),
+    moduleGroup,
     field('Art', kind),
     titleLabel,
     dateFields,
@@ -265,12 +274,24 @@ export function editAppointment(
 
   if (current) {
     const remove = button('Löschen', 'schedule-dialog-remove');
-    remove.addEventListener('click', () =>
-      confirmDelete(() => {
+    remove.addEventListener('click', async () => {
+      const name =
+        current.title || data.modules.find((m) => m.id === current.moduleId)?.title || current.kind;
+      const format = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeZone: 'UTC' });
+      const dates = [current.date, current.altDate]
+        .flatMap((day) => (day ? [format.format(new Date(day))] : []))
+        .join(' und ');
+      if (
+        await confirmAction(
+          'Termin löschen?',
+          '„' + name + '“' + (dates ? ' (' + dates + ')' : '') + ' dauerhaft löschen?',
+          'Termin löschen',
+        )
+      ) {
         dialog.close();
         onDelete(current.id);
-      }),
-    );
+      }
+    });
     actions.prepend(remove);
   }
 
