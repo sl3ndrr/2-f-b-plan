@@ -240,6 +240,11 @@
   background: color-mix(in srgb, var(--bg) 72%, var(--card));
 }
 
+.semester-timeline__range {
+  margin: 0.125rem 0.375rem 0.35rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
 .semester-timeline__choices {
   display: grid;
   gap: 0.35rem;

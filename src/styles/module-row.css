@@ -11,9 +11,15 @@
   cursor: pointer;
   user-select: none;
 }
-.r:hover {
+@media (hover: hover) {
+  .r:hover {
+    border-left-color: var(--c);
+    background-color: color-mix(in srgb, var(--c) 5%, var(--card));
+  }
+}
+.r:active {
   border-left-color: var(--c);
-  transform: translateX(0.1875rem);
+  background-color: color-mix(in srgb, var(--c) 12%, var(--card));
 }
 .r.d {
   border-left-color: var(--c);
@@ -96,7 +102,8 @@
 .mt b {
   display: block;
   font-weight: 500;
-  font-size: 0.90625rem;
+  font-size: 0.9375rem;
+  line-height: 1.4;
 }
 .mt small {
   color: var(--mut);
@@ -109,6 +116,7 @@
   text-decoration: line-through;
 }
 .cr {
+  white-space: nowrap;
   flex: none;
   font-size: 0.8125rem;
   font-weight: 600;
@@ -120,6 +128,8 @@
 }
 .cr i {
   display: block;
-  font: normal 400 0.65625rem 'IBM Plex Sans';
+  font:
+    normal 400 0.75rem 'IBM Plex Sans',
+    sans-serif;
   color: var(--mut);
 }

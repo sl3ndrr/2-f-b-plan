@@ -1,4 +1,5 @@
-.print-report {
+.print-report,
+.print-stamp {
   display: none;
 }
 
@@ -19,9 +20,10 @@
   }
 
   header,
+  #progressWarning,
   .dashboard,
   #toast,
-  .cf {
+  .celebration {
     display: none;
   }
 
@@ -44,6 +46,9 @@
       #addAppointment,
       .semester-range span,
       .appointment input,
+      .appointment-check,
+      .appointment-remaining,
+      .appointment-secondary .mono,
       .appointment-set-date,
       .appointment-arrow,
       .appointment-archive
@@ -52,6 +57,28 @@
   }
   #schedule .appointment {
     break-inside: avoid;
+    padding-inline: 1rem;
+    border-color: #bbb;
+  }
+  #schedule .appointment-edit {
+    grid-template-columns: 8rem 1fr;
+  }
+  #schedule .undated .appointment-edit {
+    grid-template-columns: 1fr;
+  }
+  #schedule .appointment-secondary {
+    grid-column: 2;
+  }
+  #schedule .undated .appointment-secondary {
+    grid-column: 1;
+  }
+  #undatedToggle::before {
+    display: none;
+  }
+  .print-stamp {
+    display: block;
+    margin: 0;
+    font-size: 10pt;
   }
   #schedule,
   #schedule * {

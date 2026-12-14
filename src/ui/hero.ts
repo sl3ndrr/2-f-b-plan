@@ -4,7 +4,12 @@ import type { Data } from '../domain/types';
 import { color, element } from './dom';
 import { createOscilloscope } from './oscilloscope';
 
-export function createHero(data: Data, parent: HTMLElement) {
+export function createHero(
+  data: Data,
+  parent: HTMLElement,
+  jump: (id?: string) => void,
+  celebrate: () => void,
+) {
   const hero = element('section', 'hero');
   hero.setAttribute('aria-label', 'Gesamtfortschritt');
   const header = element('div', 'hh');
@@ -31,22 +36,53 @@ export function createHero(data: Data, parent: HTMLElement) {
     legend.append(label);
     return { id, segment, value };
   });
-  hero.append(header, wave.node, stack, legend);
+  const outside = element('p', 'outside-plan');
+  const pending = element('div', 'pending');
+  const shortcut = element('button', 'study-link shortcut', 'Zur Modulliste');
+  shortcut.addEventListener('click', () => jump());
+  const replay = element('button', 'study-link replay', 'Noch einmal feiern');
+  replay.addEventListener('click', celebrate);
+  hero.append(header, wave.node, stack, legend, outside, pending, replay, shortcut);
   parent.append(hero);
 
-  let lastTotal = -1;
-  function update({ categories, total }: Progress) {
-    if (lastTotal !== total.capped) {
-      hero.classList.toggle('complete', total.remaining === 0);
+  function update(progress: Progress, plan: boolean) {
+    const { categories, total, choices, mandatory, complete } = progress;
+    hero.classList.toggle('complete', complete);
+    outside.hidden = !plan || !progress.outside;
+    outside.textContent =
+      progress.outside + ' C außerhalb des Plans · sichtbar unter „Alle Optionen“';
+    const tasks = choices
+      .filter((c) => c.conflict || (!total.remaining && !c.fulfilled))
+      .map((c) => ({
+        text: c.name + (c.conflict ? ' · Mehrfachwahl prüfen' : ' noch offen'),
+        id: c.target,
+      }));
+    if (!total.remaining && mandatory.length)
+      tasks.push({
+        text:
+          mandatory.length === 1
+            ? '1 Pflichtmodul offen'
+            : mandatory.length + ' Pflichtmodule offen',
+        id: mandatory[0].id,
+      });
+    pending.replaceChildren(
+      ...tasks.map(({ text, id }) => {
+        const link = element('button', 'study-link', text);
+        link.addEventListener('click', () => jump(id));
+        return link;
+      }),
+    );
+    const detail = total.remaining
+      ? `noch ${total.remaining} C offen`
+      : complete
+        ? 'Checkliste erfüllt'
+        : 'Credit-Ziel erreicht';
+    const announcement = `Gesamt: ${total.capped} / ${total.required} C, ${detail}`;
+    if (live.textContent !== announcement) {
       count.textContent = String(total.capped);
       target.textContent = `/ ${total.required} C`;
-      status.replaceChildren(
-        `${total.percent}% kompiliert`,
-        element('br'),
-        `noch ${total.remaining} C offen`,
-      );
-      live.textContent = `Gesamt: ${total.capped} / ${total.required} C, noch ${total.remaining} C offen`;
-      lastTotal = total.capped;
+      status.replaceChildren(`${total.percent}\u00a0% kompiliert`, element('br'), detail);
+      live.textContent = announcement;
     }
     for (const { id, segment, value } of parts) {
       segment.style.setProperty('--progress', `${(categories[id].capped / total.required) * 100}%`);

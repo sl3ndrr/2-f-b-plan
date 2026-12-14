@@ -29,10 +29,7 @@ export function toggleModule(data: Data, selection: Selection, id: string) {
   if (!module) return next;
   if (next.delete(id)) return next;
 
-  if (
-    selection.mode === 'all' &&
-    data.groups.some((group) => group.id === module.group && group.exclusive)
-  ) {
+  if (data.groups.some((group) => group.id === module.group && group.exclusive)) {
     return selectExclusive(data, next, id);
   }
   return next.add(id);

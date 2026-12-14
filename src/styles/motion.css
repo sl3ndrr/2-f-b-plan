@@ -4,8 +4,8 @@
   --cursor-duration: 1.2s;
   --fill-duration: 0.9s;
   --feedback-duration: 0.2s;
-  --intro-duration: 0.45s;
-  --row-stagger: 28ms;
+  --intro-duration: 200ms;
+  --row-stagger: 16ms;
 }
 
 .wave {
@@ -74,13 +74,13 @@
 .hero,
 .band,
 .enter .r {
-  animation: appear var(--intro-duration) calc(var(--i, 0) * var(--row-stagger)) both;
+  animation: appear var(--intro-duration) min(120ms, var(--i, 0) * var(--row-stagger)) both;
 }
 
 @keyframes appear {
   from {
     opacity: 0;
-    transform: translateY(0.875rem);
+    transform: translateY(0.375rem);
   }
   to {
     opacity: 1;
@@ -156,23 +156,165 @@
 }
 
 .r.pop {
-  animation: pop 0.5s;
+  animation: row-highlight 180ms ease-out;
 }
 
-@keyframes pop {
-  40% {
-    transform: scale(1.025);
-    box-shadow: 0 0 0 0.4375rem color-mix(in srgb, var(--c) 30%, transparent);
+@keyframes row-highlight {
+  from {
+    background-color: color-mix(in srgb, var(--c) 19%, var(--card));
   }
 }
 
-.cf {
-  animation: confetti 1.5s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+@media screen and (prefers-reduced-motion: no-preference) {
+  :root {
+    --ease-out: cubic-bezier(0.2, 0.8, 0.25, 1);
+  }
+  :where(
+    body,
+    header,
+    footer,
+    .sh,
+    .hero,
+    .band,
+    .chk,
+    .btn,
+    .seg button,
+    .view-bar a,
+    #upcomingCount,
+    .tools-panel,
+    .appointment,
+    .appointment-list,
+    .appointment-edit,
+    .appointment-check input,
+    .agenda-empty,
+    .semester-panel,
+    .semester-range,
+    .semester-timeline__marker,
+    .semester-timeline__choice,
+    .scope button,
+    .study-link,
+    .picker-trigger,
+    .picker-row,
+    .picker-none,
+    .accent-choice,
+    .accent-choice span,
+    .accent-custom,
+    .schedule-dialog,
+    .schedule-dialog-summary,
+    .schedule-dialog-alternative,
+    input,
+    select,
+    .mt,
+    .mt b,
+    .chk span,
+    .r,
+    .t,
+    .cb,
+    .cr,
+    .empty,
+    .pr,
+    h1 u,
+    h1 s
+  ) {
+    transition:
+      background-color 0.2s,
+      color 0.18s,
+      border-color 0.2s,
+      box-shadow 0.2s,
+      opacity 0.18s,
+      translate 0.18s var(--ease-out),
+      scale 0.18s var(--ease-out);
+  }
+  .btn:active,
+  .seg button:active,
+  .accent-choice:active,
+  .picker-trigger:active {
+    scale: 0.97;
+  }
+  #bTheme svg,
+  #bAccent svg {
+    transition: rotate 0.38s var(--ease-out);
+  }
+  #bTheme[aria-pressed='true'] svg {
+    rotate: 180deg;
+  }
+  #bAccent:hover svg {
+    rotate: -20deg;
+  }
+  .accent-choice[aria-pressed='true'] span {
+    scale: 1.08;
+  }
+  .tools-panel {
+    transform-origin: top right;
+    animation: menu-in 0.19s var(--ease-out);
+  }
+  @supports selector(details::details-content) {
+    #tools::details-content {
+      transition: content-visibility 0.14s allow-discrete;
+    }
+    #tools:not([open]) .tools-panel {
+      pointer-events: none;
+      animation: none;
+      opacity: 0;
+      translate: 0 -0.25rem;
+      transition:
+        opacity 0.13s,
+        translate 0.13s;
+    }
+  }
+  .schedule-dialog[open] {
+    animation: dialog-in 0.23s var(--ease-out);
+  }
+  .schedule-dialog[open]::backdrop {
+    animation: veil-in 0.23s ease-out;
+  }
+  .module-picker,
+  .schedule-dialog-alternative-content,
+  .semester-timeline__details:not([hidden]),
+  .agenda-empty,
+  .empty,
+  .scope:not([hidden]),
+  .appointment-archive[open] .appointment-list,
+  .picker-empty,
+  .group-conflict:not([hidden]),
+  #progressWarning:not([hidden]) {
+    animation: appear 0.18s var(--ease-out);
+  }
+  #undatedToggle::before {
+    transition: rotate 0.18s ease-out;
+  }
+  #undatedToggle[aria-expanded='true']::before {
+    content: '▸';
+    rotate: 90deg;
+  }
+  .section-progress::-webkit-progress-value {
+    transition: width 0.48s var(--ease-out);
+  }
+  .section-progress::-moz-progress-bar {
+    transition: width 0.48s var(--ease-out);
+  }
+  ::view-transition {
+    pointer-events: none;
+  }
+  ::view-transition-group(page-header),
+  ::view-transition-group(active-indicator) {
+    z-index: 2;
+  }
 }
-
-@keyframes confetti {
-  to {
-    transform: translate(var(--x), var(--y)) rotate(var(--r));
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.35rem) scale(0.97);
+  }
+}
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem) scale(0.98);
+  }
+}
+@keyframes veil-in {
+  from {
     opacity: 0;
   }
 }

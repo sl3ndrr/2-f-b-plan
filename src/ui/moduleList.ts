@@ -1,7 +1,7 @@
 // Renders the filtered sections and owns each module row and its selection control.
 import { visibleModules } from '../domain/filter';
 import type { Progress } from '../domain/progress';
-import type { Data } from '../domain/types';
+import type { Data, Filter } from '../domain/types';
 import type { State } from '../state/store';
 import { color, element } from './dom';
 import { createRow, type ModuleRow } from './moduleRow';
@@ -12,9 +12,57 @@ export function createModuleList(
   root: HTMLElement,
   select: (id: string, exclusive: boolean) => void,
   clear: (group: string) => void,
+  setFilter: (filter: Partial<Filter>) => void,
 ) {
   const rows: ModuleRow[] = [];
   let animation: number;
+  root.addEventListener('focusin', (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLElement) || !target.matches(':focus-visible')) return;
+    requestAnimationFrame(() => {
+      if (document.activeElement !== target) return;
+      const header = target.closest('.sec')?.querySelector('.sh');
+      if (!header) return;
+      const row = target.closest('.r') ?? target;
+      const top = row.getBoundingClientRect().top;
+      const min = header.getBoundingClientRect().bottom + 8;
+      if (top < min) window.scrollBy(0, top - min);
+      else if (top >= innerHeight) row.scrollIntoView({ block: 'nearest' });
+    });
+  });
+
+  function emptyState({ filter, mode }: State) {
+    const category = data.categories.find((c) => c.id === filter.category);
+    const suffix = category ? ' in ' + category.name : '';
+    const query = filter.query.trim();
+    const node = element('div', 'empty');
+    let message = 'Keine offenen Treffer in dieser Auswahl.';
+    let action = 'Filter zurücksetzen';
+    let reset: Partial<Filter> = { category: null, status: 'all', query: '' };
+    if (query) {
+      message = `Kein Treffer für „${query}“${suffix}.`;
+      action = 'Suche leeren';
+      reset = { query: '' };
+    } else if (filter.status === 'done') {
+      message = category ? `Noch kein Modul${suffix} abgehakt.` : 'Noch kein Modul abgehakt.';
+      action = 'Alle Module anzeigen';
+      reset = { status: 'all' };
+    } else if (category) {
+      message = 'Keine offenen Module' + suffix + '.';
+      action = 'Alle Bereiche anzeigen';
+      reset = { category: null };
+    } else if (mode === 'plan') {
+      message = `Alle ${data.plan.length} Module in Vincents Plan sind abgehakt.`;
+      action = 'Alle Module anzeigen';
+      reset = { status: 'all' };
+    }
+    const text = element('b', '', message);
+    text.setAttribute('role', 'status');
+    const button = element('button', 'btn', action);
+    button.addEventListener('click', () => setFilter(reset));
+    node.append(text, button);
+    return node;
+  }
 
   const headings = new Map<
     string,
@@ -43,16 +91,24 @@ export function createModuleList(
       const label = `${creditLabel(credits)} · ${completedModules} / ${targetModules} Module${availability ? ' (verfügbar)' : ''}`;
       if (text.textContent !== label) text.textContent = label;
       if (reset) reset.disabled = completedModules === 0;
-      if (conflict) conflict.hidden = completedModules <= 1;
+      if (conflict) {
+        const choice = progress.choices.find((c) => c.group === group)!;
+        const other = choice.saved.filter((m) => !data.plan.includes(m.id));
+        conflict.hidden = !choice.conflict && (state.mode === 'all' || !other.length);
+        if (!conflict.hidden)
+          conflict.textContent = choice.conflict
+            ? `Mehrere Haken gespeichert: ${choice.saved.map((m) => m.code).join(', ')}. Unter „Alle Optionen“ eine Option wählen oder die Auswahl aufheben.`
+            : `Unter „Alle Optionen“ ist ${other[0].code} (${other[0].credits[category]} C) gewählt. Dieser Haken zählt nur dort.`;
+      }
     }
-    const checkedRadios = new Set<string>();
+    // A conflicting save has no winner. Leave all radios selectable until the user decides.
+    const unresolved = new Set(
+      progress.choices.filter((c) => c.conflict).flatMap((c) => c.saved.map((m) => m.id)),
+    );
     for (const { row, id, input, radioName } of rows) {
-      const done = state.done.has(id);
-      // Legacy saves can hold two alternatives. Preserve both until the user changes the group.
-      const checked = done && (!radioName || !checkedRadios.has(radioName));
-      if (checked && radioName) checkedRadios.add(radioName);
+      const checked = state.done.has(id) && (!radioName || !unresolved.has(id));
       input.checked = checked;
-      row.classList.toggle('d', done);
+      row.classList.toggle('d', checked);
     }
   }
 
@@ -95,13 +151,7 @@ export function createModuleList(
         const radioName =
           state.mode === 'all' && group.exclusive ? `choice-${category.id}-${group.id}` : null;
         const reset = radioName ? element('button', 'btn group-reset', 'Auswahl aufheben') : null;
-        const conflict = radioName
-          ? element(
-              'p',
-              'group-conflict',
-              'Mehrere Haken gespeichert. Wähle eine andere Option oder hebe die Auswahl auf.',
-            )
-          : null;
+        const conflict = group.exclusive ? element('p', 'group-conflict') : null;
         if (reset) {
           reset.type = 'button';
           reset.setAttribute('aria-label', `Auswahl aufheben: ${label}`);
@@ -134,18 +184,20 @@ export function createModuleList(
     root.replaceChildren(
       ...(sections.length
         ? [...subjects, ...(professional.length ? [group] : [])]
-        : [element('div', 'empty', 'Kein Treffer. Ändere Suche oder Filter.')]),
+        : [emptyState(state)]),
     );
     root.classList.toggle('enter', animate);
     window.clearTimeout(animation);
-    if (animate) animation = window.setTimeout(() => root.classList.remove('enter'), 1800);
+    if (animate) animation = window.setTimeout(() => root.classList.remove('enter'), 400);
     sync(state, progress);
     if (focused) {
       const same = rows.find(
         ({ id, category }) => id === previous?.id && category === previous.category,
       );
       const nearby = rows[Math.max(0, Math.min(lastIndex, rows.length - 1))];
-      (same?.input ?? nearby?.input ?? root).focus({ preventScroll: true });
+      (same?.input ?? nearby?.input ?? root.querySelector('button') ?? root).focus({
+        preventScroll: true,
+      });
     }
   }
 

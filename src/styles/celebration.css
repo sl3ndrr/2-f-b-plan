@@ -1,0 +1,214 @@
+body:has(.celebration[open]) {
+  overflow: hidden;
+}
+.celebration {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  margin: 0;
+  overflow: auto;
+  color: #fff9e7;
+  background: radial-gradient(ellipse at 50% 40%, #20396e 0%, #0a1435 51%, #030714 100%);
+  border: 0;
+  isolation: isolate;
+}
+.celebration[open] {
+  display: grid;
+  place-items: center;
+  animation: curtain 0.4s ease-out both;
+}
+.celebration::backdrop {
+  background: transparent;
+}
+.celebration::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-conic-gradient(
+    from 6deg at 50% 39%,
+    transparent 0deg 5deg,
+    #90ceff13 6deg 9deg,
+    transparent 11deg 16deg
+  );
+  mask-image: radial-gradient(ellipse at 50% 39%, black, transparent 74%);
+}
+.celebration canvas {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+.victory {
+  position: relative;
+  text-align: center;
+  padding: 1.5rem 0.75rem;
+  text-shadow: 0 2px 12px #02061c;
+}
+.victory::before {
+  content: '';
+  position: absolute;
+  inset: -12% 0;
+  background: radial-gradient(ellipse, #060f2ed9 3%, #060f2e8c 39%, transparent 70%);
+  pointer-events: none;
+}
+.victory > * {
+  position: relative;
+}
+.medal {
+  width: min(80vw, 42dvh, 26rem);
+  margin: 0 auto;
+  filter: drop-shadow(0 0 1.1rem #ffbd3259);
+  animation: medal-entry 1.08s cubic-bezier(0.15, 0.83, 0.3, 1) both;
+}
+.medal svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.medal .cap {
+  animation: cap-toss 1.2s 0.5s ease-in-out both;
+  transform-origin: center;
+}
+.victory-score {
+  width: fit-content;
+  margin: 0 auto;
+  font-weight: 800;
+  font-size: clamp(3rem, min(18vw, 14dvh), 9.5rem);
+  letter-spacing: -0.07em;
+  line-height: 1.15;
+  padding-right: 0.07em;
+  color: #ffdf80;
+  text-shadow: none;
+  background: linear-gradient(
+      112deg,
+      #ffad30 4%,
+      #ffe48a 27%,
+      #fffbe3 40%,
+      #ffb13c 66%,
+      #ffef9f 100%
+    )
+    0% 50% / 180% 100%;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 5px 0 #8e4517) drop-shadow(0 0.15em 0.4em #ffb13c33);
+  animation:
+    score-entry 0.78s 0.35s cubic-bezier(0.16, 0.88, 0.25, 1.3) both,
+    gold-shine 2.4s 1s ease-in-out infinite alternate;
+}
+.victory h2 {
+  margin: 0.35em 0 0;
+  font-size: clamp(1.5rem, min(7.5vw, 7.2dvh), 4.5rem);
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  animation: victory-rise 0.55s 0.85s both;
+}
+.victory p {
+  margin: 0.8rem auto 1.75rem;
+  font-weight: 500;
+  color: #d5e8ff;
+  font-size: clamp(0.95rem, 2.4vw, 1.25rem);
+  text-wrap: balance;
+  animation: victory-rise 0.55s 1.05s both;
+}
+.victory button {
+  position: relative;
+  padding: 0.875rem 1.375rem;
+  border: 1px solid #fff4bb;
+  background: #ffdf80;
+  color: #0a1435;
+  border-radius: 2rem;
+  font-weight: 800;
+  font-size: 0.9375rem;
+  box-shadow: 0 6px 26px #ffc14c35;
+}
+.victory button:hover {
+  background: #fff1b8;
+  border-color: #fff;
+}
+.victory button:focus-visible {
+  outline-color: #fff;
+}
+.celebration.ending {
+  animation: finale-out 0.5s ease-in both;
+}
+@keyframes finale-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes curtain {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes medal-entry {
+  0% {
+    opacity: 0;
+    transform: perspective(45rem) translateY(3rem) scale(0.1) rotateY(-240deg);
+  }
+  60% {
+    opacity: 1;
+    transform: perspective(45rem) translateY(-0.5rem) scale(1.1) rotateY(12deg);
+  }
+  100% {
+    transform: perspective(45rem) translateY(0) scale(1) rotateY(0);
+  }
+}
+@keyframes cap-toss {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  45% {
+    transform: translateY(-28%) rotate(-18deg);
+  }
+  80% {
+    transform: translateY(2%) rotate(5deg);
+  }
+}
+@keyframes score-entry {
+  from {
+    opacity: 0;
+    transform: scale(0.3) rotate(-8deg);
+  }
+}
+@keyframes gold-shine {
+  to {
+    background-position: 100% 50%;
+  }
+}
+@keyframes victory-rise {
+  from {
+    opacity: 0;
+    transform: translateY(1.25rem);
+  }
+}
+@media (max-height: 30rem) and (orientation: landscape) {
+  .victory {
+    display: grid;
+    grid-template-columns: 30vw 1fr;
+    align-items: center;
+    gap: 0.45rem 1rem;
+    padding: 0.75rem;
+  }
+  .medal {
+    grid-row: 1/5;
+    width: 29vw;
+  }
+  .victory p,
+  .victory h2 {
+    margin: 0;
+  }
+  .victory button {
+    justify-self: center;
+  }
+}

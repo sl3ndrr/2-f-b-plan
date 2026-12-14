@@ -22,15 +22,26 @@
   font-size: 0.78125rem;
   font-weight: 600;
 }
-.btn:hover,
-.seg button:hover {
+@media (hover: hover) {
+  .btn:hover,
+  .seg button:hover {
+    border-color: var(--ac);
+  }
+}
+.btn:active,
+.seg button:active {
   border-color: var(--ac);
-  transform: translateY(-0.0625rem);
+  background-color: color-mix(in srgb, var(--ac) 14%, var(--card));
+}
+.seg button.on:active {
+  background-color: color-mix(in srgb, var(--ac) 86%, var(--card));
 }
 .btn.warn {
   color: var(--did);
 }
 .seg {
+  max-width: 100%;
+  flex-wrap: wrap;
   display: flex;
   gap: 0.25rem;
 }

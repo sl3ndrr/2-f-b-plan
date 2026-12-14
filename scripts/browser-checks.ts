@@ -108,6 +108,8 @@ export async function checkInteractions(browser: Browser, url: string) {
     await page.locator('#bTheme').click();
     await page.reload();
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+    assert.equal(await page.locator('[data-mode=plan]').getAttribute('aria-pressed'), 'true');
+    await page.locator('[data-mode=all]').click();
     assert.equal(await page.locator('html').getAttribute('data-motion'), 'normal');
     assert.equal(await page.locator('#motion').count(), 0);
 
@@ -144,7 +146,11 @@ export async function checkInteractions(browser: Browser, url: string) {
 
     await page.locator('#tools summary').click();
     await page.locator('#bDemo').click();
+    await page.locator('#confirmAction').click();
     await page.locator('.hero.complete').waitFor();
+    await page.locator('.celebration').waitFor();
+    await page.keyboard.press('Escape');
+    await page.locator('.celebration').waitFor({ state: 'detached' });
     assert.equal(
       await page
         .locator('.stack')
@@ -162,7 +168,7 @@ export async function checkInteractions(browser: Browser, url: string) {
 
     await page.locator('#tools summary').click();
     await page.locator('#bReset').click();
-    await page.locator('#bReset').click();
+    await page.locator('#confirmAction').click();
     assert.equal(await stored('zfb2_done_v2'), '[]');
     assert.equal(await stored('zfb2_mode'), 'all');
     assert.equal(await stored('zfb2_theme'), 'dark');
@@ -172,6 +178,7 @@ export async function checkInteractions(browser: Browser, url: string) {
       mimeType: 'application/json',
       buffer: Buffer.from('{"version":1,"done":["p1301","xyz"]}'),
     });
+    await page.locator('#confirmAction').click();
     await page
       .locator('#toast')
       .filter({ hasText: /Fortschritt geladen/ })

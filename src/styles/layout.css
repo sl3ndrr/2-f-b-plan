@@ -3,7 +3,13 @@
   margin: 0 auto;
   padding: 1.375rem 1rem 3.75rem;
 }
+/* Named view transitions create separate stacking contexts even after the animation. */
+main {
+  isolation: isolate;
+}
 header {
+  position: relative;
+  z-index: 3;
   display: flex;
   flex-wrap: wrap;
   gap: 0.875rem;
@@ -12,6 +18,8 @@ header {
   margin-bottom: 1.125rem;
 }
 .acts {
+  position: relative;
+  z-index: 2;
   display: flex;
   gap: 0.5rem;
   flex-wrap: wrap;
@@ -29,18 +37,54 @@ header {
   grid-template-columns: 1fr;
 }
 
-/* Viewport breakpoints use the browser's initial rem. */
-@media (min-width: 47.5rem) {
+/* The tablet bands adapt to the inline space at the current text size. */
+@media (47.5rem <= width < 90rem) {
   .sch {
-    grid-template-columns: 2fr 3fr;
+    container: summary-bands / inline-size;
+    grid-template-columns: minmax(0, 1fr);
   }
-
   .sch .full {
-    grid-column: 1 / -1;
+    padding: 0;
+    border: 0;
+  }
+  .full .th2 em {
+    display: none;
   }
 
-  .prof .row2 {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  @container summary-bands (min-width: 24rem) {
+    .sch .band:first-child .row2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @container summary-bands (min-width: 42rem) {
+    .sch .prof .row2 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .full .t {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto;
+      grid-template-areas:
+        'title numbers remaining'
+        'description progress remaining';
+      column-gap: 1rem;
+      align-items: center;
+    }
+    .full .th2 {
+      grid-area: title;
+    }
+    .full .t small {
+      grid-area: description;
+    }
+    .full .tn {
+      grid-area: numbers;
+    }
+    .full .bar {
+      grid-area: progress;
+    }
+    .full .tile-remaining {
+      grid-area: remaining;
+    }
   }
 }
 
@@ -67,6 +111,11 @@ header {
   .w {
     max-inline-size: var(--page-wide);
     padding-inline: var(--dashboard-gap);
+  }
+
+  #schedule {
+    max-inline-size: calc(80rem - 2 * var(--dashboard-gap));
+    margin-inline: auto;
   }
 
   .dashboard {
@@ -104,12 +153,6 @@ header {
 
   .dashboard-summary #wv {
     height: clamp(3.25rem, 10vh, 6rem);
-  }
-
-  .module-panel :is(.r:hover, .btn:hover, .seg button:hover),
-  .dashboard-summary .t:hover,
-  header :is(.btn:hover, .seg button:hover) {
-    transform: none;
   }
 }
 

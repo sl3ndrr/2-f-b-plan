@@ -16,7 +16,7 @@ export function createChecklist(data: Data, parent: HTMLElement) {
         const group = id === 'phy' ? 'wp' : 'db';
         checks.push([
           id === 'phy' ? 'Physik: Wahlpflicht' : 'Informatik: Datenbanken',
-          progress.completed.some((module) => module.group === group),
+          progress.choices.some((choice) => choice.group === group && choice.fulfilled),
         ]);
       }
       return checks.map(([text, ok]) => {

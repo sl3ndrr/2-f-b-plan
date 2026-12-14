@@ -66,7 +66,7 @@ export function createTiles(data: Data, parent: HTMLElement, choose: (id: string
           'aria-label',
           `${name}: ${credits.textContent}, ${status.percent} %, ${remaining.textContent}`,
         );
-        percent.textContent = `${status.percent}%`;
+        percent.textContent = `${status.percent}\u00a0%`;
         fill.style.setProperty('--progress', `${status.percent}%`);
         button.classList.toggle('on', selected === id);
         button.setAttribute('aria-pressed', String(selected === id));

@@ -40,7 +40,12 @@ export async function checkSchedule(browser: Browser, url: string, output: strin
     assert.equal(await page.locator('.semester-timeline__tick').count(), 0);
     assert.equal(await page.locator('.agenda-empty').count(), 0);
     await page.locator('#addAppointment').click();
-    await page.getByRole('combobox', { name: 'Modul' }).selectOption('p2611');
+    const chooseModule = async (id: string) => {
+      await page.locator('#module-select').click();
+      assert.equal(await page.locator('.picker-row[data-module="p1301"]').count(), 0);
+      await page.locator('.picker-row[data-module="' + id + '"]').click();
+    };
+    await chooseModule('p2611');
     await page.getByRole('combobox', { name: 'Art' }).selectOption('Abgabe');
     await page.getByLabel('Uhrzeit (optional)', { exact: true }).fill('12:00');
     await save();
@@ -55,8 +60,7 @@ export async function checkSchedule(browser: Browser, url: string, output: strin
       ['', 'Abgabe', 'Hausarbeit', '2027-04-04', ''],
     ]) {
       await page.locator('#addAppointment').click();
-      assert.equal(await page.locator('dialog option[value="p1301"]').count(), 0);
-      await page.getByRole('combobox', { name: 'Modul' }).selectOption(moduleId);
+      if (moduleId) await chooseModule(moduleId);
       await page.getByRole('combobox', { name: 'Art' }).selectOption(kind);
       await page.getByLabel('Titel').fill(title);
       await page.getByLabel('Datum', { exact: true }).fill(date);
@@ -76,6 +80,8 @@ export async function checkSchedule(browser: Browser, url: string, output: strin
     const upcoming = page.locator('#upcoming .appointment');
     assert.match(await page.locator('#agendaHeading').innerText(), /Datum offen/);
     assert.equal(await undated.count(), 2);
+    assert.equal(await page.locator('#undatedToggle').getAttribute('aria-expanded'), 'false');
+    await page.locator('#undatedToggle').click();
     assert.equal(await undated.locator('.appointment-remaining').count(), 0);
     assert.equal(await consultation.locator('input').count(), 0);
     assert.equal(await undated.getByRole('checkbox').count(), 1);
@@ -116,6 +122,7 @@ export async function checkSchedule(browser: Browser, url: string, output: strin
     }
     await page.reload();
     assert.equal(await tiles.getAttribute('aria-pressed'), 'true');
+    await page.locator('#undatedToggle').click();
     await consultation.getByRole('button').click();
     assert.equal(await checkable.isChecked(), false);
     assert.equal(await dateField.evaluate((el) => el === document.activeElement), true);
@@ -169,6 +176,7 @@ export async function checkSchedule(browser: Browser, url: string, output: strin
       mimeType: 'application/json',
       buffer: Buffer.from('{"version":1,"done":[]}'),
     });
+    await page.locator('#confirmAction').click();
     await page.locator('#toast').filter({ hasText: 'Fortschritt geladen' }).waitFor();
     assert.equal(await upcoming.count(), 5);
     await upcoming.first().getByRole('button').click();

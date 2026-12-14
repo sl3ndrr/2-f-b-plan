@@ -47,9 +47,108 @@
   color: var(--c);
 }
 .empty {
-  text-align: center;
-  color: var(--mut);
-  padding: 2.25rem 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem;
+  overflow-wrap: anywhere;
+  background: var(--card);
+  padding: 1.125rem;
+  border: 1px solid var(--bd);
+  border-radius: 0.5rem;
+}
+.empty button {
+  color: var(--ac);
+}
+.module-panel {
+  scroll-margin-block-start: 1rem;
+}
+.module-panel:focus-visible {
+  outline: none;
+}
+.module-panel:focus-visible .bar2 {
+  outline: 2px solid var(--ac);
+  outline-offset: 3px;
+  border-radius: 0.375rem;
+}
+.scope:not([hidden]),
+.study-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.scope {
+  margin-bottom: 0.5rem;
+}
+.scope button,
+.study-link,
+#saveProgress {
+  font-weight: 600;
+  min-height: 2.75rem;
+  color: var(--ac);
+  background: transparent;
+  padding: 0;
+  border: 0;
+  text-underline-offset: 0.2em;
+}
+.scope button,
+#saveProgress,
+.study-link:hover {
+  text-decoration: underline;
+}
+.study-link {
+  width: 100%;
+  margin-top: 0.75rem;
+  border-top: 1px solid var(--bd);
+  font-size: 0.875rem;
+  text-align: start;
+  padding-top: 0.4rem;
+}
+.study-link::after {
+  content: '→';
+  font-size: 1.15rem;
+}
+.shortcut {
+  margin-bottom: -0.75rem;
+}
+.shortcut::after {
+  content: '↓';
+}
+.hero:not(.complete) .replay,
+:root[data-motion='off'] .replay {
+  display: none;
+}
+.replay::after {
+  content: '✦';
+}
+.outside-plan,
+.group-conflict,
+#progressWarning {
+  font-size: 0.875rem;
+  background: var(--card);
+  border-inline-start: 3px solid var(--inf);
+  padding: 0.5rem 0.75rem;
+  margin: 0.75rem 0 0;
+  color: var(--tx);
+}
+#progressWarning {
+  margin: 0 0 1rem;
+}
+.group-conflict {
+  margin: 0 0 0.5rem;
+}
+.r,
+.cb,
+.group-reset {
+  scroll-margin-block-start: 4rem;
+}
+@media (min-width: 90rem) {
+  .shortcut {
+    display: none;
+  }
 }
 
 .sh {
@@ -100,6 +199,11 @@
 }
 
 @container study-modules (max-width: 30rem) {
+  .r,
+  .cb,
+  .group-reset {
+    scroll-margin-block-start: 5.25rem;
+  }
   .sh {
     grid-template-columns: 1fr;
   }

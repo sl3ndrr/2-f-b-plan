@@ -21,14 +21,15 @@ export function read(storage: () => Storage, key: string) {
 export function write(storage: () => Storage, key: string, value: string) {
   try {
     storage().setItem(key, value);
+    return true;
   } catch {
-    // The app remains usable in memory when browser storage is unavailable.
+    return false;
   }
 }
 
 export function loadSelection(storage: () => Storage, knownIds: ReadonlySet<string>) {
-  const savedMode = read(storage, modeKey);
-  const mode: Mode = savedMode === 'all' ? 'all' : 'plan';
+  // Every new page starts in the plan, while manual changes survive in-page navigation.
+  const mode: Mode = 'plan';
   try {
     return {
       mode,
@@ -42,7 +43,10 @@ export function loadSelection(storage: () => Storage, knownIds: ReadonlySet<stri
   }
 }
 
-export function saveSelection(storage: () => Storage, done: ReadonlySet<string>, mode: Mode) {
-  write(storage, doneKey, JSON.stringify([...done]));
-  write(storage, modeKey, mode);
+export function saveDone(storage: () => Storage, done: ReadonlySet<string>) {
+  return write(storage, doneKey, JSON.stringify([...done]));
+}
+
+export function saveMode(storage: () => Storage, mode: Mode) {
+  return write(storage, modeKey, mode);
 }
