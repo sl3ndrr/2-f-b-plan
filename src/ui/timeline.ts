@@ -1,5 +1,6 @@
-import { compareAppointments, dayNumber, localDate } from '../domain/schedule';
+import { dayNumber, localDate } from '../domain/schedule';
 import type { Appointment, Semester } from '../domain/schedule';
+import { timelineView } from '../domain/timeline';
 import { element } from './dom';
 
 const monthFormat = new Intl.DateTimeFormat('de-DE', { month: 'short', timeZone: 'UTC' });
@@ -63,15 +64,9 @@ function button(className: string, label: string) {
   return node;
 }
 
-function addMonthLabels(
-  months: HTMLElement,
-  semester: Semester,
-  start: number,
-  days: number,
-  width: number,
-) {
+function addMonthLabels(months: HTMLElement, start: number, days: number, width: number) {
   months.replaceChildren();
-  const month = new Date(semester.start);
+  const month = new Date(Math.ceil(start) * millisecondsPerDay);
   month.setUTCDate(1);
   let lastLabel = -1;
 
@@ -105,37 +100,28 @@ export function createTimeline(
   appointments: Appointment[],
   now: Date,
   onSelect: (id: string) => void,
+  hidePast: boolean,
 ): HTMLElement {
-  const start = dayNumber(semester.start);
-  const days = dayNumber(semester.end) - start;
-  const scheduled: TimelineAppointment[] = [];
-  for (const appointment of appointments) {
-    if (appointment.date && appointment.date >= semester.start) {
-      scheduled.push({ ...appointment, alternative: false });
-    }
-    if (appointment.altDate && appointment.altDate >= semester.start) {
-      scheduled.push({
-        ...appointment,
-        date: appointment.altDate,
-        time: appointment.altTime ?? '',
-        alternative: true,
-      });
-    }
-  }
-  scheduled.sort(compareAppointments);
-  const lastDate = scheduled.at(-1)?.date ?? semester.end;
-  const extended = lastDate > semester.end;
-  const axisDays = extended ? dayNumber(lastDate) - start : days;
-  const axisPosition = (offset: number) => `${(offset / Math.max(axisDays, 1)) * 100}%`;
-  const todayOffset = dayNumber(localDate(now)) - start;
+  const {
+    semesterStart,
+    semesterEnd,
+    todayDay,
+    lastDate,
+    axisStart,
+    axisEnd,
+    showAxis,
+    scheduled,
+  } = timelineView(semester, appointments, localDate(now), hidePast);
+  const days = semesterEnd - semesterStart;
+  const extended = axisEnd > semesterEnd;
+  const axisDays = axisEnd - axisStart;
+  const axisPosition = (day: number) => `${(Math.max(day - axisStart, 0) / axisDays) * 100}%`;
+  const todayOffset = todayDay - semesterStart;
   const inSemester = todayOffset >= 0 && todayOffset <= days;
   const progress =
     days === 0 ? Number(todayOffset >= 0) : Math.min(1, Math.max(0, todayOffset / days));
 
   const timeline = element('div', 'semester-timeline');
-  const plot = element('div', 'semester-timeline__plot');
-  plot.style.setProperty('--progress', axisPosition(days * progress));
-
   const status = element('div', 'semester-timeline__status');
   status.append(element('span', '', `${Math.floor(progress * 100)} % des Semesters vergangen`));
   if (!inSemester) {
@@ -145,7 +131,7 @@ export function createTimeline(
         '',
         todayOffset < 0
           ? 'Heute vor Semesterbeginn'
-          : todayOffset <= axisDays
+          : todayDay <= axisEnd
             ? 'Heute im Nachschreibezeitraum'
             : 'Heute nach Semesterende',
       ),
@@ -164,23 +150,28 @@ export function createTimeline(
       ),
     );
   }
-  if (todayOffset >= 0 && todayOffset <= axisDays) {
-    plot.style.setProperty('--today', axisPosition(todayOffset));
+  timeline.append(status);
+  if (!showAxis) return timeline;
+
+  const plot = element('div', 'semester-timeline__plot');
+  plot.style.setProperty('--progress', axisPosition(semesterStart + days * progress));
+  if (todayDay >= axisStart && todayDay <= axisEnd) {
+    plot.style.setProperty('--today', axisPosition(todayDay));
     const todayLine = element('span', 'semester-timeline__today-line');
     todayLine.setAttribute('aria-hidden', 'true');
     plot.append(todayLine, element('span', 'semester-timeline__today', 'Heute'));
   }
 
-  timeline.append(status);
   const key = element('div', 'semester-timeline__legend');
   if (extended) {
-    plot.style.setProperty('--semester-end', axisPosition(days));
+    plot.style.setProperty('--semester-end', axisPosition(semesterEnd));
+    plot.classList.toggle('semester-timeline__plot--extension-only', semesterEnd < axisStart);
     const extension = element('span', 'semester-timeline__extension');
     extension.setAttribute('aria-hidden', 'true');
     plot.append(extension);
-    const firstExtraDay = dateFormat.format((start + days + 1) * millisecondsPerDay);
+    const firstExtraDay = dateFormat.format((semesterEnd + 1) * millisecondsPerDay);
     const range =
-      axisDays === days + 1
+      axisEnd === semesterEnd + 1
         ? firstExtraDay
         : `${firstExtraDay} – ${dateFormat.format(new Date(lastDate))}`;
     const legend = element('div', 'semester-timeline__extension-label');
@@ -219,7 +210,7 @@ export function createTimeline(
     }
     const tick = element('span', 'semester-timeline__tick');
     tick.dataset.kind = kind;
-    tick.style.setProperty('--position', axisPosition(dayNumber(appointment.date) - start));
+    tick.style.setProperty('--position', axisPosition(dayNumber(appointment.date)));
     track.append(tick);
     ticks.set(appointment.date, tick);
   }
@@ -241,7 +232,7 @@ export function createTimeline(
     const markerWidth = parseFloat(getComputedStyle(document.documentElement).fontSize) * 1.8;
     for (const { position, entries: group } of groupByPosition(
       scheduled,
-      start,
+      axisStart,
       axisDays,
       width,
       markerWidth,
@@ -307,7 +298,7 @@ export function createTimeline(
   markers.observer = new ResizeObserver(([{ contentRect }]) => {
     if (contentRect.width === plotWidth) return;
     plotWidth = contentRect.width;
-    addMonthLabels(months, semester, start, axisDays, plotWidth);
+    addMonthLabels(months, axisStart, axisDays, plotWidth);
     renderMarkers(plotWidth);
   });
 

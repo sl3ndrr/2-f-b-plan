@@ -1,3 +1,72 @@
+.semester-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem 1.25rem;
+  margin-block: 0.375rem 0.625rem;
+}
+
+.semester-options label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2rem;
+  color: var(--tx);
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.semester-options input {
+  appearance: none;
+  display: flex;
+  flex: 0 0 2rem;
+  align-items: center;
+  inline-size: 2rem;
+  block-size: 1.125rem;
+  margin: 0;
+  padding: 0 0.125rem;
+  border: 1px solid var(--mut);
+  border-radius: 2rem;
+  background: var(--card);
+  color: var(--mut);
+  cursor: pointer;
+}
+
+.semester-options input::before {
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  border-radius: 50%;
+  background: currentColor;
+  content: '';
+}
+
+.semester-options input:checked {
+  justify-content: flex-end;
+  border-color: var(--ac);
+  background: var(--ac);
+  color: var(--card);
+}
+
+.semester-options input:focus-visible {
+  outline: 2px solid var(--ac);
+  outline-offset: 3px;
+}
+
+@media (forced-colors: active) {
+  .semester-options input {
+    appearance: auto;
+  }
+
+  .semester-options input::before {
+    content: none;
+  }
+}
+
+@media print {
+  .semester-options {
+    display: none;
+  }
+}
+
 .semester-timeline {
   min-width: 0;
   --timeline-today: var(--th);
@@ -98,6 +167,16 @@
   border-radius: 0 10rem 10rem 0;
   background: var(--timeline-extension);
   content: '';
+}
+
+.semester-timeline__plot--extension-only .semester-timeline__extension {
+  inset-inline-start: -0.875rem;
+  border-inline-start: none;
+  border-radius: 0.7rem;
+}
+
+.semester-timeline__plot--extension-only .semester-timeline__track::after {
+  border-radius: inherit;
 }
 
 .semester-timeline__track::before {

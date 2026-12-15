@@ -1,5 +1,5 @@
 // Owns the category tiles and reports category filter changes.
-import type { Progress } from '../domain/progress';
+import type { CreditProgress, Progress } from '../domain/progress';
 import type { Category, Data } from '../domain/types';
 import { color, element } from './dom';
 import { creditLabel, remainingLabel } from './progressText';
@@ -10,16 +10,21 @@ const bands = [
   { id: 'thesis', label: '', className: 'band full' },
 ] as const;
 
-function createTile(category: Category, choose: (id: string) => void) {
+export function createCategoryTile(category: Category, choose?: (id: string) => void) {
   const { id, name, symbol, tileDescription, colorToken, required } = category;
-  const button = color(element('button', 't'), colorToken);
-  button.type = 'button';
+  const button = choose ? element('button', 't') : undefined;
+  const node = color(button ?? element('article', 't'), colorToken);
   const heading = element('span', 'th2');
-  heading.append(
-    element('u', '', symbol),
-    element('b', '', name),
-    element('em', '', `${required} C`),
-  );
+  const icon = element('u', '', symbol);
+  icon.setAttribute('aria-hidden', 'true');
+  heading.append(icon, element('b', '', name));
+  node.append(heading);
+  if (button && choose) {
+    button.type = 'button';
+    heading.append(element('em', '', `${required} C`));
+    button.append(element('small', '', tileDescription));
+    button.addEventListener('click', () => choose(id));
+  }
   const bar = element('span', 'bar');
   const fill = element('i');
   bar.append(fill);
@@ -28,9 +33,23 @@ function createTile(category: Category, choose: (id: string) => void) {
   const percent = element('span');
   const remaining = element('span', 'tile-remaining');
   numbers.append(credits, percent);
-  button.append(heading, element('small', '', tileDescription), bar, numbers, remaining);
-  button.addEventListener('click', () => choose(id));
-  return { button, fill, credits, percent, remaining, id, name };
+  node.append(bar, numbers, remaining);
+
+  function update(status: CreditProgress, selected = false) {
+    credits.textContent = creditLabel(status);
+    remaining.textContent = remainingLabel(status);
+    percent.textContent = `${status.percent}\u00a0%`;
+    fill.style.setProperty('--progress', `${status.percent}%`);
+    if (button) {
+      button.setAttribute(
+        'aria-label',
+        `${name}: ${credits.textContent}, ${status.percent} %, ${remaining.textContent}`,
+      );
+      button.classList.toggle('on', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    }
+  }
+  return { node, id, update };
 }
 
 export function createTiles(data: Data, parent: HTMLElement, choose: (id: string) => void) {
@@ -46,8 +65,8 @@ export function createTiles(data: Data, parent: HTMLElement, choose: (id: string
     const rows = element('div', 'row2');
     const tiles = data.categories
       .filter(({ band }) => band === id)
-      .map((category) => createTile(category, choose));
-    rows.append(...tiles.map(({ button }) => button));
+      .map((category) => createCategoryTile(category, choose));
+    rows.append(...tiles.map(({ node }) => node));
     band.append(rows);
     root.append(band);
     return { subtotal, tiles };
@@ -58,18 +77,9 @@ export function createTiles(data: Data, parent: HTMLElement, choose: (id: string
     for (const { subtotal, tiles } of sections) {
       let earned = 0;
       let required = 0;
-      for (const { button, fill, credits, percent, remaining, id, name } of tiles) {
+      for (const { id, update } of tiles) {
         const status = categories[id];
-        credits.textContent = creditLabel(status);
-        remaining.textContent = remainingLabel(status);
-        button.setAttribute(
-          'aria-label',
-          `${name}: ${credits.textContent}, ${status.percent} %, ${remaining.textContent}`,
-        );
-        percent.textContent = `${status.percent}\u00a0%`;
-        fill.style.setProperty('--progress', `${status.percent}%`);
-        button.classList.toggle('on', selected === id);
-        button.setAttribute('aria-pressed', String(selected === id));
+        update(status, selected === id);
         earned += status.capped;
         required += status.required;
       }

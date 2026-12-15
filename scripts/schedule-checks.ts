@@ -15,6 +15,12 @@ export async function checkSchedule(browser: Browser, url: string, output: strin
     await page.goto(url);
     await page.locator('[data-id="p1301"] input').first().press('Space');
     await page.locator('#scheduleLink').click();
+    const hidePast = page.getByRole('switch', { name: 'Vergangene Zeit ausblenden' });
+    const showForecast = page.getByRole('switch', { name: 'Studienprognose anzeigen' });
+    const forecast = page.locator('#studyForecast');
+    assert.equal(await hidePast.isChecked(), false);
+    assert.equal(await showForecast.isChecked(), false);
+    assert.ok(await forecast.isHidden());
     const save = () => page.getByRole('button', { name: 'Speichern' }).click();
     await page.locator('#semesterRange').click();
     await page.getByLabel('Semesterbeginn').fill('2026-10-12');
@@ -91,7 +97,10 @@ export async function checkSchedule(browser: Browser, url: string, output: strin
     assert.match(await upcoming.first().innerText(), /In 17 Std. 30 Min./);
     assert.match(await upcoming.nth(1).innerText(), /In 4 Tagen/);
     assert.match(await upcoming.last().innerText(), /Nachschreibezeitraum/);
-    assert.equal(await page.locator('.semester-timeline__tick').count(), 8);
+    const ticks = page.locator('.semester-timeline__tick');
+    assert.equal(await ticks.count(), 8);
+    const status = page.locator('.semester-timeline__status');
+    const fullStatus = await status.innerText();
     const extension = page.locator('.semester-timeline__extension-label');
     assert.match(await extension.innerText(), /28\.04\.2027/);
     assert.match(await upcoming.first().innerText(), /14\.04\.2027/);
@@ -119,9 +128,38 @@ export async function checkSchedule(browser: Browser, url: string, output: strin
         if (width > 320)
           await page.screenshot({ path: output + '/termine-' + layout + '-' + width + '.png' });
       }
+      await hidePast.check();
+      await showForecast.check();
+      await forecast.waitFor();
+      assert.equal(await ticks.count(), 7);
+      assert.equal(await status.innerText(), fullStatus);
+      assert.match(await extension.innerText(), /28\.04\.2027/);
+      assert.match(await forecast.innerText(), /2 zusätzliche Module mit Prüfungstermin/);
+      assert.equal(
+        await forecast.locator('.forecast-total strong').innerText(),
+        'Gesamt 22 / 180 C',
+      );
+      assert.equal(await upcoming.count(), 6);
+      assert.ok((await page.evaluate(() => document.documentElement.scrollWidth)) <= width);
+      if (width > 320) {
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.mouse.move(0, 0);
+        await page.screenshot({ path: output + '/termine-prognose-' + width + '.png' });
+      }
+      await hidePast.uncheck();
+      await showForecast.uncheck();
     }
+    await hidePast.check();
+    await showForecast.check();
     await page.reload();
     assert.equal(await tiles.getAttribute('aria-pressed'), 'true');
+    assert.equal(await hidePast.isChecked(), true);
+    assert.equal(await showForecast.isChecked(), false);
+    assert.ok(await forecast.isHidden());
+    assert.equal(await ticks.count(), 7);
+    assert.equal(await page.evaluate(() => localStorage.getItem('zfb2_done_v2')), '["p1301"]');
+    await hidePast.uncheck();
+    assert.equal(await ticks.count(), 8);
     await page.locator('#undatedToggle').click();
     await consultation.getByRole('button').click();
     assert.equal(await checkable.isChecked(), false);

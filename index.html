@@ -124,8 +124,31 @@
               </div>
               <button class="btn" id="addAppointment">+ Neuer Termin</button>
             </div>
+            <div class="semester-options">
+              <label>
+                <input
+                  id="hidePast"
+                  type="checkbox"
+                  role="switch"
+                  autocomplete="off"
+                  aria-controls="timeline"
+                />
+                Vergangene Zeit ausblenden
+              </label>
+              <label>
+                <input
+                  id="showForecast"
+                  type="checkbox"
+                  role="switch"
+                  autocomplete="off"
+                  aria-controls="studyForecast"
+                />
+                Studienprognose anzeigen
+              </label>
+            </div>
             <div id="timeline"></div>
           </div>
+          <section id="studyForecast" aria-label="Studienprognose" hidden></section>
           <p id="scheduleWarning" role="alert" hidden>
             Termine konnten nur für diese Sitzung gespeichert werden. Sichere sie unter „Daten“.
           </p>

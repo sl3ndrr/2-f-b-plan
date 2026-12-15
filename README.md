@@ -24,9 +24,11 @@ Fehlt das Hauptdatum, steht der Eintrag unter **Datum offen**. Steht heute oder 
 
 Der Countdown verwendet die lokale Zeit des Geräts. Ohne Uhrzeit zählt der Kalendertag bis Mitternacht. Über **Liste** und **Kacheln** wechselst du die Darstellung. Der Browser merkt sich die Auswahl.
 
-Der Zeitstrahl zeigt heute und alle noch nicht abgehakten Haupt- und Alternativtermine ab Semesterbeginn. Liegt ein Datum nach dem Semesterende, reicht der farblich abgesetzte **Nachschreibezeitraum** bis zum letzten solchen Datum. Der Semesterfortschritt bezieht sich weiterhin auf die eingestellten Grenzen. Ein Klick auf eine Markierung führt zum Eintrag oder öffnet eine Gruppe.
+Der Zeitstrahl zeigt heute und alle noch nicht abgehakten Haupt- und Alternativtermine ab Semesterbeginn. Liegt ein Datum nach dem Semesterende, reicht der farblich abgesetzte **Nachschreibezeitraum** bis zum letzten solchen Datum. Mit **Vergangene Zeit ausblenden** beginnt die Achse kurz vor heute und zeigt nur heutige und spätere Termine. Der Browser merkt sich die Auswahl. Terminliste und Semesterfortschritt bleiben unverändert. Ein Klick auf eine Markierung führt zum Eintrag oder öffnet eine Gruppe.
 
 Über die Terminzeile oder Kachel lässt sich der Eintrag bearbeiten oder löschen. Ein Haken verschiebt Haupt- und Alternativtermin zusammen nach **Erledigt**. Der Fokus bleibt beim nächsten sichtbaren Eintrag, sofern vorhanden. Der Studienfortschritt bleibt davon unabhängig. Vergangene Termine lassen sich unter **Vergangen** aufklappen.
+
+Mit **Studienprognose anzeigen** lässt sich in der Terminansicht ein möglicher Studienfortschritt einblenden. Die Prognose nimmt jedes Modul mit einer datierten schriftlichen oder mündlichen Prüfung im gewählten Modus einmal als bestanden an, auch bei Alternativdaten sowie vergangenen oder erledigten Prüfungen. Bei exklusiven Wahlgruppen hat die tatsächlich abgehakte Auswahl Vorrang. Die Prognose ändert keine Haken und ist nach dem Neuladen wieder ausgeblendet.
 
 ## Farben und Animationen
 
