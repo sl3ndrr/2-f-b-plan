@@ -2,6 +2,7 @@ import { studyForecast } from '../domain/forecast';
 import type { Data } from '../domain/types';
 import type { Store } from '../state/store';
 import { element, get } from './dom';
+import { createDisclosure } from './motion';
 import { creditLabel, remainingLabel } from './progressText';
 import { createCategoryTile } from './tiles';
 
@@ -9,7 +10,10 @@ export function connectForecast(data: Data, store: Store) {
   const toggle = get<HTMLInputElement>('#showForecast');
   const root = get('#studyForecast');
   toggle.checked = false;
-  root.hidden = true;
+  const body = element('div');
+  const panel = element('div', 'forecast-panel');
+  body.append(panel);
+  const setOpen = createDisclosure(root, body, false);
 
   const header = element('div', 'forecast-header');
   const heading = element('h2', '', 'Studienprognose');
@@ -23,7 +27,7 @@ export function connectForecast(data: Data, store: Store) {
   const grid = element('div', 'forecast-categories');
   const tiles = data.categories.map((category) => createCategoryTile(category));
   grid.append(...tiles.map(({ node }) => node));
-  root.append(header, explanation, grid);
+  panel.append(header, explanation, grid);
 
   function render(state: ReturnType<Store['get']>) {
     const { status, additional } = studyForecast(data, state, state.schedule.appointments);
@@ -43,11 +47,11 @@ export function connectForecast(data: Data, store: Store) {
 
   toggle.addEventListener('change', () => {
     if (toggle.checked) render(store.get());
-    root.hidden = !toggle.checked;
+    setOpen(toggle.checked);
   });
   store.subscribe((state, previous) => {
     if (
-      !root.hidden &&
+      toggle.checked &&
       (state.mode !== previous.mode ||
         state.done !== previous.done ||
         state.schedule !== previous.schedule)

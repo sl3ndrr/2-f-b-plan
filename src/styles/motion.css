@@ -8,6 +8,19 @@
   --row-stagger: 16ms;
 }
 
+.disclosure:not([hidden]) {
+  display: grid;
+}
+
+.disclosure__body {
+  display: flow-root;
+  min-block-size: 0;
+}
+
+.disclosure[data-sliding] > .disclosure__body {
+  overflow: clip;
+}
+
 .wave {
   animation: wave var(--wave-duration) linear infinite;
 }

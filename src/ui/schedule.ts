@@ -44,27 +44,24 @@ export function connectSchedule(
   let undatedOpen: boolean | undefined;
   const timers = new Map<Appointment, HTMLElement>();
   const titleOf = (a: Appointment) => a.title || modules.get(a.moduleId ?? '')?.title || a.kind;
+  let timelineView: ReturnType<typeof createTimeline> | undefined;
   hidePast.checked = loadHidePast(storage);
   hidePast.addEventListener('change', () => {
     saveHidePast(storage, hidePast.checked);
-    const { semester, appointments } = store.get().schedule;
-    renderTimeline(
-      semester,
-      appointments.filter((a) => !a.done),
-      new Date(),
-    );
+    const now = new Date();
+    if (renderedDay !== localDate(now)) render(now);
+    else timelineView?.setHidePast(hidePast.checked);
   });
 
   function renderTimeline(semester: Semester, open: Appointment[], now: Date) {
-    timeline.replaceChildren(
-      createTimeline(
-        semester,
-        open.map((a) => ({ ...a, title: titleOf(a) })),
-        now,
-        focusRow,
-        hidePast.checked,
-      ),
+    timelineView = createTimeline(
+      semester,
+      open.map((a) => ({ ...a, title: titleOf(a) })),
+      now,
+      focusRow,
+      hidePast.checked,
     );
+    timeline.replaceChildren(timelineView.node);
   }
 
   const layoutButtons = get('#agendaLayout').querySelectorAll('button');

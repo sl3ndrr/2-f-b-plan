@@ -1,4 +1,4 @@
-#studyForecast {
+.forecast-panel {
   margin-block: 0.75rem;
   padding: clamp(0.75rem, 2vw, 1rem);
   border: 0.0625rem solid var(--bd);
@@ -71,7 +71,7 @@ p.forecast-note {
 }
 
 @media print {
-  #studyForecast {
+  #studyForecast:not([hidden]) {
     display: none;
   }
 }
