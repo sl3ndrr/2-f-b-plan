@@ -21,6 +21,9 @@ export async function checkSchedule(browser: Browser, url: string, output: strin
     assert.equal(await hidePast.isChecked(), false);
     assert.equal(await showForecast.isChecked(), false);
     assert.ok(await forecast.isHidden());
+    await showForecast.check();
+    assert.match(await forecast.innerText(), /Keine zusätzlichen Module mit verknüpftem Termin/);
+    await showForecast.uncheck();
     const save = () => page.getByRole('button', { name: 'Speichern' }).click();
     await page.locator('#semesterRange').click();
     await page.getByLabel('Semesterbeginn').fill('2026-10-12');
@@ -134,10 +137,10 @@ export async function checkSchedule(browser: Browser, url: string, output: strin
       assert.equal(await ticks.count(), 7);
       assert.equal(await status.innerText(), fullStatus);
       assert.match(await extension.innerText(), /28\.04\.2027/);
-      assert.match(await forecast.innerText(), /2 zusätzliche Module mit Prüfungstermin/);
+      assert.match(await forecast.innerText(), /4 zusätzliche Module mit verknüpftem Termin/);
       assert.equal(
         await forecast.locator('.forecast-total strong').innerText(),
-        'Gesamt 22 / 180 C',
+        'Gesamt 35 / 180 C',
       );
       assert.equal(await upcoming.count(), 6);
       assert.ok((await page.evaluate(() => document.documentElement.scrollWidth)) <= width);
@@ -259,6 +262,72 @@ export async function checkSchedule(browser: Browser, url: string, output: strin
     await page.goBack();
     await page.locator('.dashboard').waitFor();
     assert.equal(await page.locator('html').getAttribute('data-direction'), 'back');
+    await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'light' });
+    const completedModules = [
+      'p2610',
+      'p2611',
+      'p2102',
+      'p2103',
+      'p2701',
+      'i1102',
+      'B.Inf.1131',
+      'b1',
+      'b2',
+      'b30',
+      'o713',
+      'olap',
+    ];
+    await page.evaluate((completedModules) => {
+      const appointments = [
+        ...['o1831', 'i1605', 'p2571'].map((moduleId) => [moduleId, 'Termin', '']),
+        ['b20', 'Abgabe', '2027-01-15'],
+        ...['i1601a', 'i1103', 'm0841', 'p1301', 'p2201', 'p2101', 'i1101'].map(
+          (moduleId, index) => [moduleId, 'Schriftliche Prüfung', '2027-02-0' + (index + 1)],
+        ),
+      ].map(([moduleId, kind, date]) => ({
+        id: moduleId,
+        moduleId,
+        kind,
+        date,
+        title: '',
+        time: '',
+        done: false,
+      }));
+      localStorage.setItem('zfb2_done_v2', JSON.stringify(completedModules));
+      localStorage.setItem('zfb2_mode', 'plan');
+      localStorage.setItem(
+        'zfb2_schedule_v1',
+        JSON.stringify({ semester: { start: '2026-10-12', end: '2027-03-31' }, appointments }),
+      );
+    }, completedModules);
+    await page.clock.setFixedTime(new Date('2026-12-15T12:00:00+01:00'));
+    await page.reload();
+    await page.locator('#scheduleLink').click();
+    await showForecast.check();
+    await forecast.waitFor();
+    assert.equal(await upcoming.count(), 8);
+    assert.equal(await undated.count(), 3);
+    assert.match(await forecast.innerText(), /11 zusätzliche Module mit verknüpftem Termin/);
+    assert.equal(
+      await forecast.locator('.forecast-total strong').innerText(),
+      'Gesamt 138 / 180 C',
+    );
+    assert.equal(
+      await page.evaluate(() => localStorage.getItem('zfb2_done_v2')),
+      JSON.stringify(completedModules),
+    );
+    for (const [width, height] of [
+      [390, 844],
+      [1280, 1080],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+        window.scrollTo(0, 0);
+      });
+      assert.ok((await page.evaluate(() => document.documentElement.scrollWidth)) <= width);
+      await page.screenshot({ path: output + '/termine-prognose-alle-arten-' + width + '.png' });
+    }
     assert.deepEqual(errors, []);
   } finally {
     await context.close();

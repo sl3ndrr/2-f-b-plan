@@ -20,24 +20,27 @@ function exam(moduleId: Appointment['moduleId'], changes: Partial<Appointment> =
   };
 }
 
-test('Prognose zählt datierte Prüfungen einschließlich Alternativdaten je Modul einmal', () => {
+test('Prognose zählt verknüpfte Termine unabhängig von Terminart und Datum je Modul einmal', () => {
   const done = new Set(['p1301']);
   const appointments = [
     exam('p1301'),
     exam('p2701', { done: true, altDate: '2024-04-02' }),
     exam('p2701', { id: 'repeat', kind: 'Mündliche Prüfung' }),
     exam('i1601a', { kind: 'Mündliche Prüfung', date: '', altDate: '2024-04-03' }),
-    exam('i1604', { date: '' }),
+    exam('i1604', { date: '', kind: 'Termin', checkable: false }),
     exam('i1605', { kind: 'Abgabe' }),
     exam('p2571', { kind: 'Präsentation' }),
     exam(null, { title: 'Freier Termin' }),
   ];
   const before = structuredClone(appointments);
   const { status, additional } = studyForecast(data, { mode: 'plan', done }, appointments);
-  assert.equal(additional, 2);
+  assert.equal(additional, 5);
   assert.deepEqual(
     status,
-    progress(data, { mode: 'plan', done: new Set(['p1301', 'p2701', 'i1601a']) }),
+    progress(data, {
+      mode: 'plan',
+      done: new Set(['p1301', 'p2701', 'i1601a', 'i1604', 'i1605', 'p2571']),
+    }),
   );
   assert.equal(status.categories.did.earned, 3);
   assert.deepEqual(done, new Set(['p1301']));
@@ -70,7 +73,7 @@ test('Prognose schließt Planalternativen aus und deckelt Kategorien unabhängig
   assert.equal(withoutPhysics.status.total.capped, plan.status.total.capped);
 });
 
-test('Prognose ohne neue Prüfungen erhält auch tatsächlich gespeicherte Mehrfachwahlen', () => {
+test('Prognose ohne zusätzliche Module erhält auch tatsächlich gespeicherte Mehrfachwahlen', () => {
   const selection = { mode: 'all' as const, done: new Set(['i1206', 'i1605']) };
   assert.deepEqual(studyForecast(data, selection, [exam('i1605')]), {
     status: progress(data, selection),

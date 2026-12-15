@@ -8,18 +8,9 @@ export function studyForecast(
   selection: Selection,
   appointments: readonly Appointment[],
 ) {
-  const examModules = new Set(
-    appointments
-      .filter(
-        ({ moduleId, kind, date, altDate }) =>
-          moduleId !== null &&
-          (date || altDate) &&
-          (kind === 'Schriftliche Prüfung' || kind === 'Mündliche Prüfung'),
-      )
-      .map(({ moduleId }) => moduleId),
-  );
+  const scheduledModules = new Set(appointments.map(({ moduleId }) => moduleId));
   const active = activeModules(data, selection.mode);
-  const candidates = active.filter(({ id }) => examModules.has(id));
+  const candidates = active.filter(({ id }) => scheduledModules.has(id));
   const exclusiveGroups = data.groups.filter(({ exclusive }) => exclusive);
   const exclusiveIds = new Set(exclusiveGroups.map(({ id }) => id));
   const done = new Set(selection.done);

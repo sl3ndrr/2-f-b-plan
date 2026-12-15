@@ -34,9 +34,9 @@ export function connectForecast(data: Data, store: Store) {
     const mode = state.mode === 'plan' ? 'Vincents Plan' : 'Alle Optionen';
     const assumption =
       additional === 1
-        ? '1 zusätzliches Modul mit Prüfungstermin als bestanden angenommen.'
-        : `${additional} zusätzliche Module mit Prüfungstermin als bestanden angenommen.`;
-    explanation.textContent = `${mode} · ${additional ? assumption : 'Keine zusätzlichen Module mit Prüfungstermin für diese Ansicht. Angezeigt wird der aktuelle Studienfortschritt.'}`;
+        ? '1 zusätzliches Modul mit verknüpftem Termin als bestanden angenommen.'
+        : `${additional} zusätzliche Module mit verknüpftem Termin als bestanden angenommen.`;
+    explanation.textContent = `${mode} · ${additional ? assumption : 'Keine zusätzlichen Module mit verknüpftem Termin für diese Ansicht. Angezeigt wird der aktuelle Studienfortschritt.'}`;
     credits.textContent = `Gesamt ${creditLabel(status.total)}`;
     const remaining = status.total.remaining
       ? remainingLabel(status.total)

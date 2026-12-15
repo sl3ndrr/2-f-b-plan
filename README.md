@@ -28,7 +28,7 @@ Der Zeitstrahl zeigt heute und alle noch nicht abgehakten Haupt- und Alternativt
 
 Über die Terminzeile oder Kachel lässt sich der Eintrag bearbeiten oder löschen. Ein Haken verschiebt Haupt- und Alternativtermin zusammen nach **Erledigt**. Der Fokus bleibt beim nächsten sichtbaren Eintrag, sofern vorhanden. Der Studienfortschritt bleibt davon unabhängig. Vergangene Termine lassen sich unter **Vergangen** aufklappen.
 
-Mit **Studienprognose anzeigen** lässt sich in der Terminansicht ein möglicher Studienfortschritt einblenden. Die Prognose nimmt jedes Modul mit einer datierten schriftlichen oder mündlichen Prüfung im gewählten Modus einmal als bestanden an, auch bei Alternativdaten sowie vergangenen oder erledigten Prüfungen. Bei exklusiven Wahlgruppen hat die tatsächlich abgehakte Auswahl Vorrang. Die Prognose ändert keine Haken und ist nach dem Neuladen wieder ausgeblendet.
+Mit **Studienprognose anzeigen** lässt sich in der Terminansicht ein möglicher Studienfortschritt einblenden. Die Prognose nimmt jedes Modul mit verknüpftem Termin im gewählten Modus einmal als bestanden an. Terminart, Datum, Alternativdatum und Erledigungsstatus spielen dabei keine Rolle. Bei exklusiven Wahlgruppen hat die tatsächlich abgehakte Auswahl Vorrang. Die Prognose ändert keine Haken und ist nach dem Neuladen wieder ausgeblendet.
 
 ## Farben und Animationen
 
