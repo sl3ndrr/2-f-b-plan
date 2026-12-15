@@ -32,11 +32,11 @@
   padding: 0.6875rem 0.75rem;
 }
 @media (hover: hover) {
-  .t:hover {
+  button.t:hover {
     border-color: var(--c);
   }
 }
-.t:active {
+button.t:active {
   background-color: color-mix(in srgb, var(--c) 12%, var(--card));
 }
 .t.on {

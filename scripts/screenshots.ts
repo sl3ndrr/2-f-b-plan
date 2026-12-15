@@ -6,6 +6,7 @@ import { chromium, type Page } from 'playwright';
 import { preview } from 'vite';
 import { checkContrast, checkInteractions } from './browser-checks.ts';
 import { checkSchedule } from './schedule-checks.ts';
+import { checkScheduleMotion } from './schedule-motion-checks.ts';
 import { checkUx } from './ux-checks.ts';
 import { checkAppearance } from './appearance-checks.ts';
 
@@ -114,6 +115,7 @@ try {
 
     await checkInteractions(browser, url);
     await checkSchedule(browser, url, output);
+    await checkScheduleMotion(browser, url);
     await checkUx(browser, url);
     await checkAppearance(browser, url);
 

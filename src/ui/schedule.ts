@@ -4,8 +4,15 @@ import {
   localDate,
   nextOccurrence,
   type Appointment,
+  type Semester,
 } from '../domain/schedule';
-import { loadLayout, saveLayout, type AgendaLayout } from '../state/preferences';
+import {
+  loadHidePast,
+  loadLayout,
+  saveHidePast,
+  saveLayout,
+  type AgendaLayout,
+} from '../state/preferences';
 import type { Data } from '../domain/types';
 import type { Store } from '../state/store';
 import { element, get } from './dom';
@@ -30,12 +37,33 @@ export function connectSchedule(
   const add = get('#addAppointment');
   const agenda = get('#agenda');
   const timeline = get('#timeline');
+  const hidePast = get<HTMLInputElement>('#hidePast');
   const badge = get('#upcomingCount');
   const modules = new Map(data.modules.map((m) => [m.id, m]));
   const rows = new Map<string, HTMLElement>();
   let undatedOpen: boolean | undefined;
   const timers = new Map<Appointment, HTMLElement>();
   const titleOf = (a: Appointment) => a.title || modules.get(a.moduleId ?? '')?.title || a.kind;
+  let timelineView: ReturnType<typeof createTimeline> | undefined;
+  hidePast.checked = loadHidePast(storage);
+  hidePast.addEventListener('change', () => {
+    saveHidePast(storage, hidePast.checked);
+    const now = new Date();
+    if (renderedDay !== localDate(now)) render(now);
+    else timelineView?.setHidePast(hidePast.checked);
+  });
+
+  function renderTimeline(semester: Semester, open: Appointment[], now: Date) {
+    timelineView = createTimeline(
+      semester,
+      open.map((a) => ({ ...a, title: titleOf(a) })),
+      now,
+      focusRow,
+      hidePast.checked,
+    );
+    timeline.replaceChildren(timelineView.node);
+  }
+
   const layoutButtons = get('#agendaLayout').querySelectorAll('button');
   function applyLayout(layout: AgendaLayout) {
     agenda.dataset.layout = layout;
@@ -266,14 +294,7 @@ export function connectSchedule(
     range.replaceChildren(dates, element('span', '', 'Bearbeiten'));
     range.setAttribute('aria-label', 'Semester bearbeiten, ' + dates);
     get('#scheduleWarning').hidden = store.get().scheduleSaved;
-    timeline.replaceChildren(
-      createTimeline(
-        semester,
-        open.map((a) => ({ ...a, title: titleOf(a) })),
-        now,
-        focusRow,
-      ),
-    );
+    renderTimeline(semester, open, now);
     const past = occurrences
       .filter(({ next }) => next.date && countdown(next, now).past)
       .sort((a, b) => compareAppointments(a.next, b.next))

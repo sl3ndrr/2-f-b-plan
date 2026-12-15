@@ -6,6 +6,7 @@ import { createChecklist } from './ui/checklist';
 import { confirmAction } from './ui/confirm';
 import { burst } from './ui/confetti';
 import { element, get } from './ui/dom';
+import { connectForecast } from './ui/forecast';
 import { createHero } from './ui/hero';
 import { createModuleList } from './ui/moduleList';
 import { connectMotion, reveal } from './ui/motion';
@@ -26,6 +27,7 @@ import './styles/module-row.css';
 import './styles/feedback.css';
 import './styles/motion.css';
 import './styles/schedule.css';
+import './styles/forecast.css';
 import './styles/timeline.css';
 import './styles/schedule-dialogs.css';
 import './styles/module-picker.css';
@@ -114,6 +116,7 @@ const list = createModuleList(
 );
 const toolbar = connectToolbar(data, store, toast, celebrate);
 connectSchedule(data, store, toast, storage);
+connectForecast(data, store);
 
 get('footer').append(data.meta.source, element('br'), data.meta.planNote);
 
