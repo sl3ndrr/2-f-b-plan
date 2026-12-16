@@ -10,6 +10,7 @@ function readJson(path: string): unknown {
   } catch (error) {
     throw new Error(
       `data/${path}: gültiges JSON erwartet, gefunden: ${String(error)}. JSON-Syntax und Pfad prüfen.`,
+      { cause: error },
     );
   }
 }

@@ -4,7 +4,7 @@ Dieser Tracker zeigt den Studienfortschritt im Göttinger Zwei-Fächer-Bachelor 
 
 ## Befehle
 
-- `npm ci` installiert die Entwicklungswerkzeuge. Node.js ab 22.13 verwenden.
+- `npm ci` installiert die Entwicklungswerkzeuge. Die aktuelle Node.js-LTS verwenden. Die CI prüft zusätzlich die Mindestversion 22.13.0.
 - `npm run dev` startet Vite.
 - `npm run check` prüft Typen, Lint, Format, Daten, Tests und beide Builds.
 - `npm run build` baut die Pages-Version, `npm run build:single` die Offline-Datei.

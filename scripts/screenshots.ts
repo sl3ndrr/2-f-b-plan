@@ -84,6 +84,7 @@ async function checkLayout(page: Page, width: number) {
 const server = await preview({ preview: { host: '127.0.0.1', port: 4173, strictPort: true } });
 const url = server.resolvedUrls?.local[0];
 assert.ok(url);
+assert.equal(new URL(url).pathname, '/2-f-b-plan/');
 const output = process.env.SCREENSHOT_DIR || 'docs/screenshots';
 await mkdir(output, { recursive: true });
 try {

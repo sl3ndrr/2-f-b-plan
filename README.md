@@ -38,7 +38,11 @@ Mit dem letzten benötigten Haken startet die Abschlussfeier. Mit **Esc** oder *
 
 ## Lokal starten
 
-Für die lokale Entwicklung empfiehlt sich die [aktuelle LTS-Version von Node.js](https://nodejs.org/de/download). Der GitHub-Workflow wählt bei jedem Lauf die neueste verfügbare LTS-Version (`lts/*`). Die Mindestversion des Projekts bleibt 22.13.
+Für die lokale Entwicklung empfiehlt sich die [aktuelle LTS-Version von Node.js](https://nodejs.org/de/download). Der GitHub-Workflow prüft sowohl die neueste verfügbare LTS-Version (`lts/*`) als auch die Mindestversion 22.13.0. Die Node-Typen bleiben auf der 22er-Reihe.
+
+Der LTS-Lauf verwendet npm 12. Unter Node.js 22.13.0 bleibt das mitgelieferte npm nutzbar.
+
+`npm run typecheck` nutzt den nativen TypeScript-7-Compiler. ESLint verwendet die JavaScript-API von TypeScript 6 über das [Kompatibilitätspaket von Microsoft](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/#running-side-by-side-with-typescript-60).
 
 Die folgenden Befehle installieren die Abhängigkeiten, starten den Entwicklungsserver und prüfen das Projekt. Für die Prüfung kannst du ein zweites Terminal verwenden.
 
