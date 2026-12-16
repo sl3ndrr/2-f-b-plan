@@ -1,10 +1,10 @@
-import { resolve, sep } from 'node:path';
-import { defineConfig } from 'vite';
+import { resolve } from 'node:path';
+import { defineConfig, normalizePath } from 'vite';
 import { loadData } from './scripts/data-loader.ts';
 
 const virtualId = 'virtual:study-data';
 const resolvedId = '\0' + virtualId;
-const dataDirectory = resolve('data') + sep;
+const dataDirectory = normalizePath(resolve('data')) + '/';
 
 export default defineConfig(({ mode }) => {
   const single = mode === 'single';
